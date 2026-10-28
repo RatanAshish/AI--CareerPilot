@@ -1,33 +1,472 @@
-import { useEffect, useState } from 'react'
 
-function App() {
-  const [health, setHealth] = useState(null)
+import { useEffect, useState } from 'react'
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  useNavigate,
+} from 'react-router-dom'
+import './App.css'
+
+function AppContent() {
+  const navigate = useNavigate()
+
+  const [isLogin, setIsLogin] = useState(true)
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [user, setUser] = useState(null)
+  const [isEditingProfile, setIsEditingProfile] = useState(false)
+  const [checkingAuth, setCheckingAuth] = useState(true)
 
   useEffect(() => {
-    fetch('/api/health')
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error('Backend replied with status ' + response.status)
-        }
-        return response.json()
+    const token = localStorage.getItem('careerpilot_token')
+
+    if (!token) {
+      setCheckingAuth(false)
+      return
+    }
+
+    loadProfile(token)
+      .then(() => navigate('/dashboard', { replace: true }))
+      .catch(() => {
+        localStorage.removeItem('careerpilot_token')
+        setUser(null)
       })
-      .then((data) => setHealth(data))
-      .catch((err) => setError(err.message))
+      .finally(() => setCheckingAuth(false))
   }, [])
 
+  async function loadProfile(token) {
+    const response = await fetch('/api/auth/me', {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+
+    const text = await response.text()
+    const data = text ? JSON.parse(text) : {}
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Could not load profile')
+    }
+
+    setUser(data)
+    return data
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    setMessage('')
+    setError('')
+    setLoading(true)
+
+    try {
+      const endpoint = isLogin
+        ? '/api/auth/login'
+        : '/api/auth/register'
+
+      const body = isLogin
+        ? { email, password }
+        : { name, email, password }
+
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+
+      const text = await response.text()
+      const data = text ? JSON.parse(text) : {}
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Request failed')
+      }
+
+      if (isLogin && data.token) {
+        localStorage.setItem('careerpilot_token', data.token)
+        await loadProfile(data.token)
+        navigate('/dashboard', { replace: true })
+      } else {
+        setMessage(data.message || 'Registration successful')
+        setPassword('')
+        setIsLogin(true)
+      }
+    } catch (err) {
+      setError(err.message || 'Could not connect to backend')
+    } finally {
+      setLoading(false)
+    }
+  }
+async function saveProfile() {
+  const token = localStorage.getItem('careerpilot_token')
+
+  try {
+    const response = await fetch('/api/auth/me', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ name }),
+    })
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Could not update profile')
+    }
+
+    setUser(data)
+    setName(data.name)
+    setIsEditingProfile(false)
+  } catch (err) {
+    setError(err.message || 'Could not update profile')
+  }
+}
+  function logout() {
+    localStorage.removeItem('careerpilot_token')
+    setUser(null)
+    setPassword('')
+    setMessage('You have logged out successfully.')
+    setIsLogin(true)
+    navigate('/login', { replace: true })
+  }
+
+  if (checkingAuth) {
+    return (
+      <main className="auth-page">
+        <section className="auth-card">
+          <h1>AI CareerPilot</h1>
+          <p className="subtitle">Checking your session...</p>
+        </section>
+      </main>
+    )
+  }
+
   return (
-    <main style={{ maxWidth: 480, margin: '4rem auto', textAlign: 'center' }}>
-      <h1>AI CareerPilot</h1>
-      <h2>Backend status</h2>
-      {health && (
-        <p>
-          {health.service}: <strong>{health.status}</strong>
-        </p>
-      )}
-      {error && <p>Cannot reach the backend: {error}</p>}
-      {!health && !error && <p>Checking...</p>}
-    </main>
+    <Routes>
+      <Route
+        path="/"
+        element={
+          <Navigate
+            to={user ? '/dashboard' : '/login'}
+            replace
+          />
+        }
+      />
+
+      <Route
+        path="/login"
+        element={
+          user ? (
+            <Navigate to="/dashboard" replace />
+          ) : (
+            <main className="auth-page">
+              <section className="auth-card">
+                <h1>AI CareerPilot</h1>
+                <p className="subtitle">
+                  Your journey to career success starts here.
+                </p>
+
+                <div className="auth-tabs">
+                  <button
+                    type="button"
+                    className={isLogin ? 'active' : ''}
+                    onClick={() => {
+                      setIsLogin(true)
+                      setMessage('')
+                      setError('')
+                    }}
+                  >
+                    Login
+                  </button>
+                  <button
+                    type="button"
+                    className={!isLogin ? 'active' : ''}
+                    onClick={() => {
+                      setIsLogin(false)
+                      setMessage('')
+                      setError('')
+                    }}
+                  >
+                    Register
+                  </button>
+                </div>
+
+                <h2>
+                  {isLogin ? 'Welcome back' : 'Create your account'}
+                </h2>
+
+                <form onSubmit={handleSubmit}>
+                  {!isLogin && (
+                    <label>
+                      Full name
+                      <input
+                        value={name}
+                        onChange={(event) => setName(event.target.value)}
+                        placeholder="Enter your name"
+                        required
+                      />
+                    </label>
+                  )}
+
+                  <label>
+                    Email
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                      placeholder="you@example.com"
+                      required
+                    />
+                  </label>
+
+                  <label>
+                    Password
+                    <input
+                      type="password"
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      placeholder="Enter your password"
+                      minLength={8}
+                      maxLength={72}
+                      required
+                    />
+                  </label>
+
+                  <button
+                    className="submit-button"
+                    type="submit"
+                    disabled={loading}
+                  >
+                    {loading
+                      ? 'Please wait...'
+                      : isLogin
+                        ? 'Login'
+                        : 'Create account'}
+                  </button>
+                </form>
+
+                {message && <p className="success-message">{message}</p>}
+                {error && <p className="error-message">{error}</p>}
+              </section>
+            </main>
+          )
+        }
+      />
+
+         <Route
+        path="/dashboard"
+        element={
+          user ? (
+            <div className="dashboard-layout">
+              <aside className="dashboard-sidebar">
+                <h2>AI CareerPilot</h2>
+                <p className="sidebar-label">WORKSPACE</p>
+
+                <nav className="sidebar-nav">
+                <a href="#overview" className="sidebar-link active">
+                Dashboard
+              </a>
+              <a href="#profile" className="sidebar-link">
+               My Profile
+             </a>
+                  <a href="#career" className="sidebar-link">
+                    Career Guidance
+                  </a>
+                  <a href="#resume" className="sidebar-link">
+                    AI Resume Analyzer
+                  </a>
+                  <a href="#interview" className="sidebar-link">
+                    Mock Interview
+                  </a>
+                  <a href="#jobs" className="sidebar-link">
+                    Job Recommendations
+                  </a>
+                </nav>
+
+                <button
+                  className="sidebar-logout"
+                  onClick={logout}
+                >
+                  Logout
+                </button>
+              </aside>
+
+              <main className="dashboard-main" id="overview">
+                <header className="dashboard-header">
+                  <div>
+                    <p className="header-eyebrow">YOUR WORKSPACE</p>
+                    <h1>Dashboard</h1>
+                  </div>
+
+                  <div className="header-user">
+                    <div className="user-avatar">
+                      {user.name?.charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                      <strong>{user.name}</strong>
+                      <p>{user.email}</p>
+                    </div>
+                  </div>
+                </header>
+
+                <section className="dashboard-intro">
+                  <p className="header-eyebrow">CAREER DEVELOPMENT</p>
+                  <h2>Welcome back, {user.name}!</h2>
+                  <p>
+                    Build your skills, improve your resume, and prepare
+                    for your next career opportunity.
+                  </p>
+                </section>
+                <section className="progress-summary">
+  <div className="summary-card">
+    <p>Resume Analysis</p>
+    <h3>Not started</h3>
+  </div>
+
+  <div className="summary-card">
+    <p>Interview Practice</p>
+    <h3>Not started</h3>
+  </div>
+
+  <div className="summary-card">
+    <p>Career Roadmap</p>
+    <h3>Coming soon</h3>
+  </div>
+</section>
+<section className="profile-section" id="profile">
+  <h2>My Profile</h2>
+  <p className="section-description">
+    Your account information.
+  </p>
+
+  <div className="profile-card">
+    <div className="profile-avatar">
+      {user.name?.charAt(0).toUpperCase()}
+    </div>
+
+    <div className="profile-details">
+      <div>
+        <label>Full Name</label>
+        <p>{user.name}</p>
+      </div>
+
+      <div>
+        <label>Email Address</label>
+        <p>{user.email}</p>
+      </div>
+    </div>
+    {isEditingProfile && (
+  <div className="profile-edit-form">
+    <label>
+      Full Name
+      <input
+        type="text"
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+      />
+    </label>
+
+    <button
+  type="button"
+  className="edit-profile-btn"
+  onClick={saveProfile}
+>
+  Save Changes
+</button>
+
+<button
+  type="button"
+  className="edit-profile-btn"
+  onClick={() => setIsEditingProfile(false)}
+>
+  Cancel
+</button>
+  </div>
+)}
+  </div>
+  <button
+  className="edit-profile-btn"
+  onClick={() => {
+  setName(user.name)
+  setIsEditingProfile(true)
+}}
+>
+  Edit Profile
+</button>
+</section>
+
+                <section className="dashboard-section">
+                  <h2>Explore your workspace</h2>
+                  <p className="section-description">
+                    Your career tools, all in one place.
+                  </p>
+
+                  <div className="dashboard-links">
+                    <article className="feature-card" id="career">
+                      <h3>Career Guidance</h3>
+                      <p>
+                        Explore career paths based on your skills and goals.
+                      </p>
+                      <span>Coming soon</span>
+                    </article>
+
+                    <article className="feature-card" id="resume">
+                      <h3>AI Resume Analyzer</h3>
+                      <p>
+                        Identify resume improvements and skill gaps.
+                      </p>
+                      <span>Coming soon</span>
+                    </article>
+
+                    <article className="feature-card" id="interview">
+                      <h3>Mock Interview</h3>
+                      <p>
+                        Practice interview questions for your target role.
+                      </p>
+                      <span>Coming soon</span>
+                    </article>
+
+                    <article className="feature-card" id="jobs">
+                      <h3>Job Recommendations</h3>
+                      <p>
+                        Discover opportunities matching your career goals.
+                      </p>
+                      <span>Coming soon</span>
+                    </article>
+                  </div>
+                </section>
+
+                <footer className="dashboard-footer">
+                  Signed in as {user.email}
+                  <span>Account authenticated</span>
+                </footer>
+              </main>
+            </div>
+          ) : (
+            <Navigate to="/login" replace />
+          )
+        }
+      />
+
+      <Route
+        path="*"
+        element={
+          <Navigate to={user ? '/dashboard' : '/login'} replace />
+        }
+      />
+    </Routes>
+  )
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <AppContent />
+    </BrowserRouter>
   )
 }
 
