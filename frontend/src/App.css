@@ -259,3 +259,48 @@ input {
 .edit-profile-btn:hover {
   background: #5267f5;
 }
+/* AI Resume Analyzer */
+
+.resume-analyzer-section {
+  margin: 40px 0;
+  padding: 30px;
+  border: 1px solid #293956;
+  border-radius: 16px;
+  background: #151f38;
+  scroll-margin-top: 24px;
+}
+
+.resume-analyzer-section h2 {
+  margin-bottom: 10px;
+  color: #f8fafc;
+}
+
+.resume-analyzer-section > p {
+  margin-bottom: 24px;
+  color: #a8b3ca;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.resume-upload-box {
+  padding: 35px 20px;
+  border: 2px dashed #4055e5;
+  border-radius: 12px;
+  background: #0b1020;
+  text-align: center;
+}
+
+.resume-upload-box input {
+  max-width: 100%;
+  color: #f8fafc;
+}
+
+.resume-upload-box p {
+  margin-top: 14px;
+  color: #9ca9c4;
+  font-size: 13px;
+}
+
+.resume-analyzer-section button {
+  margin-top: 20px;
+}

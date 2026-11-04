@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 import {
   BrowserRouter,
@@ -6,9 +5,38 @@ import {
   Route,
   Navigate,
   useNavigate,
+  Link,
+  Outlet,
 } from 'react-router-dom'
 import './App.css'
 
+function WorkspaceLayout({ user, logout, children }) {
+  return (
+    <div className="dashboard-layout">
+      <aside className="dashboard-sidebar">
+        <h2>AI CareerPilot</h2>
+        <p className="sidebar-label">WORKSPACE</p>
+
+        <nav className="sidebar-nav">
+          <Link to="/dashboard" className="sidebar-link">Dashboard</Link>
+          <Link to="/profile" className="sidebar-link">My Profile</Link>
+          <Link to="/career-guidance" className="sidebar-link">Career Guidance</Link>
+          <Link to="/resume-analyzer" className="sidebar-link">AI Resume Analyzer</Link>
+          <Link to="/mock-interview" className="sidebar-link">Mock Interview</Link>
+          <Link to="/jobs" className="sidebar-link">Job Recommendations</Link>
+        </nav>
+
+        <button className="sidebar-logout" onClick={logout}>
+          Logout
+        </button>
+      </aside>
+
+      <main className="dashboard-main">
+        {children}
+      </main>
+   </div>
+  )
+}
 function AppContent() {
   const navigate = useNavigate()
 
@@ -261,41 +289,9 @@ async function saveProfile() {
         path="/dashboard"
         element={
           user ? (
-            <div className="dashboard-layout">
-              <aside className="dashboard-sidebar">
-                <h2>AI CareerPilot</h2>
-                <p className="sidebar-label">WORKSPACE</p>
+            <WorkspaceLayout user={user} logout={logout}>
 
-                <nav className="sidebar-nav">
-                <a href="#overview" className="sidebar-link active">
-                Dashboard
-              </a>
-              <a href="#profile" className="sidebar-link">
-               My Profile
-             </a>
-                  <a href="#career" className="sidebar-link">
-                    Career Guidance
-                  </a>
-                  <a href="#resume" className="sidebar-link">
-                    AI Resume Analyzer
-                  </a>
-                  <a href="#interview" className="sidebar-link">
-                    Mock Interview
-                  </a>
-                  <a href="#jobs" className="sidebar-link">
-                    Job Recommendations
-                  </a>
-                </nav>
-
-                <button
-                  className="sidebar-logout"
-                  onClick={logout}
-                >
-                  Logout
-                </button>
-              </aside>
-
-              <main className="dashboard-main" id="overview">
+              
                 <header className="dashboard-header">
                   <div>
                     <p className="header-eyebrow">YOUR WORKSPACE</p>
@@ -419,7 +415,9 @@ async function saveProfile() {
                       <p>
                         Identify resume improvements and skill gaps.
                       </p>
-                      <span>Coming soon</span>
+                      <a href="#resume-upload" className="analyzer-link">
+  Open Analyzer →
+</a>
                     </article>
 
                     <article className="feature-card" id="interview">
@@ -439,13 +437,26 @@ async function saveProfile() {
                     </article>
                   </div>
                 </section>
+                <section className="resume-analyzer-section" id="resume-upload">
+  <h2>AI Resume Analyzer</h2>
+  <p>Upload your resume to get AI-powered feedback and improvement suggestions.</p>
+
+  <div className="resume-upload-box">
+    <input type="file" accept=".pdf" />
+    <p>Choose your resume in PDF format</p>
+  </div>
+
+  <button type="button" className="edit-profile-btn">
+    Analyze Resume
+  </button>
+</section>
 
                 <footer className="dashboard-footer">
                   Signed in as {user.email}
                   <span>Account authenticated</span>
                 </footer>
-              </main>
-            </div>
+              
+            </WorkspaceLayout>
           ) : (
             <Navigate to="/login" replace />
           )
@@ -453,6 +464,81 @@ async function saveProfile() {
       />
 
       <Route
+  path="/profile"
+  element={
+    user ? (
+      <WorkspaceLayout user={user} logout={logout}>
+        <header className="dashboard-header">
+          <div>
+            <p className="header-eyebrow">YOUR WORKSPACE</p>
+            <h1>My Profile</h1>
+          </div>
+        </header>
+
+        <section className="profile-section">
+          <h2>Account Information</h2>
+          <p className="section-description">
+            Your account information.
+          </p>
+
+          <div className="profile-card">
+            <div className="profile-avatar">
+              {user.name?.charAt(0).toUpperCase()}
+            </div>
+
+            <div className="profile-details">
+              <div>
+                <label>Full Name</label>
+                <p>{user.name}</p>
+              </div>
+
+              <div>
+                <label>Email Address</label>
+                <p>{user.email}</p>
+              </div>
+            </div>
+          </div>
+
+          <button
+            className="edit-profile-btn"
+            onClick={() => {
+              setName(user.name)
+              setIsEditingProfile(true)
+            }}
+          >
+            Edit Profile
+          </button>
+
+          {isEditingProfile && (
+            <div className="profile-edit-form">
+              <label>
+                Full Name
+                <input
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                />
+              </label>
+
+              <button className="edit-profile-btn" onClick={saveProfile}>
+                Save Changes
+              </button>
+
+              <button
+                className="edit-profile-btn"
+                onClick={() => setIsEditingProfile(false)}
+              >
+                Cancel
+              </button>
+            </div>
+          )}
+        </section>
+      </WorkspaceLayout>
+    ) : (
+      <Navigate to="/login" replace />
+    )
+  }
+/>
+<Route
         path="*"
         element={
           <Navigate to={user ? '/dashboard' : '/login'} replace />
