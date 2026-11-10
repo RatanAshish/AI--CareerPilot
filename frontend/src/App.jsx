@@ -47,6 +47,7 @@ function AppContent() {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [profileLoading, setProfileLoading] = useState(false)
   const [user, setUser] = useState(null)
   const [isEditingProfile, setIsEditingProfile] = useState(false)
   const [checkingAuth, setCheckingAuth] = useState(true)
@@ -130,6 +131,10 @@ function AppContent() {
 async function saveProfile() {
   const token = localStorage.getItem('careerpilot_token')
 
+  setProfileLoading(true)
+  setError('')
+  setMessage('')
+
   try {
     const response = await fetch('/api/auth/me', {
       method: 'PUT',
@@ -137,7 +142,7 @@ async function saveProfile() {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ name }),
+      body: JSON.stringify({ name: name.trim() }),
     })
 
     const data = await response.json()
@@ -149,8 +154,11 @@ async function saveProfile() {
     setUser(data)
     setName(data.name)
     setIsEditingProfile(false)
+    setMessage('Profile updated successfully!')
   } catch (err) {
     setError(err.message || 'Could not update profile')
+  } finally {
+    setProfileLoading(false)
   }
 }
   function logout() {
@@ -333,68 +341,6 @@ async function saveProfile() {
     <h3>Coming soon</h3>
   </div>
 </section>
-<section className="profile-section" id="profile">
-  <h2>My Profile</h2>
-  <p className="section-description">
-    Your account information.
-  </p>
-
-  <div className="profile-card">
-    <div className="profile-avatar">
-      {user.name?.charAt(0).toUpperCase()}
-    </div>
-
-    <div className="profile-details">
-      <div>
-        <label>Full Name</label>
-        <p>{user.name}</p>
-      </div>
-
-      <div>
-        <label>Email Address</label>
-        <p>{user.email}</p>
-      </div>
-    </div>
-    {isEditingProfile && (
-  <div className="profile-edit-form">
-    <label>
-      Full Name
-      <input
-        type="text"
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-      />
-    </label>
-
-    <button
-  type="button"
-  className="edit-profile-btn"
-  onClick={saveProfile}
->
-  Save Changes
-</button>
-
-<button
-  type="button"
-  className="edit-profile-btn"
-  onClick={() => setIsEditingProfile(false)}
->
-  Cancel
-</button>
-  </div>
-)}
-  </div>
-  <button
-  className="edit-profile-btn"
-  onClick={() => {
-  setName(user.name)
-  setIsEditingProfile(true)
-}}
->
-  Edit Profile
-</button>
-</section>
-
                 <section className="dashboard-section">
                   <h2>Explore your workspace</h2>
                   <p className="section-description">
@@ -402,7 +348,12 @@ async function saveProfile() {
                   </p>
 
                   <div className="dashboard-links">
-                    <article className="feature-card" id="career">
+                    <article
+  className="feature-card"
+  id="career"
+  onClick={() => navigate('/career-guidance')}
+  style={{ cursor: 'pointer' }}
+>
                       <h3>Career Guidance</h3>
                       <p>
                         Explore career paths based on your skills and goals.
@@ -410,17 +361,25 @@ async function saveProfile() {
                       <span>Coming soon</span>
                     </article>
 
-                    <article className="feature-card" id="resume">
+                   <article
+  className="feature-card"
+  id="resume"
+  onClick={() => navigate('/resume-analyzer')}
+  style={{ cursor: 'pointer' }}
+>
                       <h3>AI Resume Analyzer</h3>
                       <p>
                         Identify resume improvements and skill gaps.
                       </p>
-                      <a href="#resume-upload" className="analyzer-link">
-  Open Analyzer →
-</a>
+                    <span>Open Analyzer →</span>
                     </article>
 
-                    <article className="feature-card" id="interview">
+                  <article
+  className="feature-card"
+  id="interview"
+  onClick={() => navigate('/mock-interview')}
+  style={{ cursor: 'pointer' }}
+>
                       <h3>Mock Interview</h3>
                       <p>
                         Practice interview questions for your target role.
@@ -428,7 +387,12 @@ async function saveProfile() {
                       <span>Coming soon</span>
                     </article>
 
-                    <article className="feature-card" id="jobs">
+                 <article
+  className="feature-card"
+  id="jobs"
+  onClick={() => navigate('/jobs')}
+  style={{ cursor: 'pointer' }}
+>
                       <h3>Job Recommendations</h3>
                       <p>
                         Discover opportunities matching your career goals.
@@ -437,19 +401,6 @@ async function saveProfile() {
                     </article>
                   </div>
                 </section>
-                <section className="resume-analyzer-section" id="resume-upload">
-  <h2>AI Resume Analyzer</h2>
-  <p>Upload your resume to get AI-powered feedback and improvement suggestions.</p>
-
-  <div className="resume-upload-box">
-    <input type="file" accept=".pdf" />
-    <p>Choose your resume in PDF format</p>
-  </div>
-
-  <button type="button" className="edit-profile-btn">
-    Analyze Resume
-  </button>
-</section>
 
                 <footer className="dashboard-footer">
                   Signed in as {user.email}
@@ -480,6 +431,8 @@ async function saveProfile() {
           <p className="section-description">
             Your account information.
           </p>
+          {message && <p className="success-message">{message}</p>}
+{error && <p className="error-message">{error}</p>}
 
           <div className="profile-card">
             <div className="profile-avatar">
@@ -519,9 +472,13 @@ async function saveProfile() {
                 />
               </label>
 
-              <button className="edit-profile-btn" onClick={saveProfile}>
-                Save Changes
-              </button>
+            <button
+  className="edit-profile-btn"
+  onClick={saveProfile}
+  disabled={profileLoading}
+>
+  {profileLoading ? 'Saving...' : 'Save Changes'}
+</button>
 
               <button
                 className="edit-profile-btn"
@@ -531,6 +488,115 @@ async function saveProfile() {
               </button>
             </div>
           )}
+        </section>
+      </WorkspaceLayout>
+    ) : (
+      <Navigate to="/login" replace />
+    )
+  }
+/>
+<Route
+  path="/career-guidance"
+  element={
+    user ? (
+      <WorkspaceLayout user={user} logout={logout}>
+        <header className="dashboard-header">
+          <div>
+            <p className="header-eyebrow">YOUR WORKSPACE</p>
+            <h1>Career Guidance</h1>
+          </div>
+        </header>
+
+        <section className="dashboard-intro">
+          <h2>Plan Your Career</h2>
+          <p>
+            Get personalized career guidance based on your skills,
+            interests, and goals.
+          </p>
+        </section>
+      </WorkspaceLayout>
+    ) : (
+      <Navigate to="/login" replace />
+    )
+  }
+/>
+<Route
+  path="/resume-analyzer"
+  element={
+    user ? (
+      <WorkspaceLayout user={user} logout={logout}>
+        <header className="dashboard-header">
+          <div>
+            <p className="header-eyebrow">YOUR WORKSPACE</p>
+            <h1>AI Resume Analyzer</h1>
+          </div>
+        </header>
+
+        <section className="resume-analyzer-section">
+          <h2>Analyze Your Resume</h2>
+          <p>
+            Upload your resume to get AI-powered feedback and
+            improvement suggestions.
+          </p>
+
+          <div className="resume-upload-box">
+            <input type="file" accept=".pdf" />
+            <p>Choose your resume in PDF format</p>
+          </div>
+
+          <button type="button" className="edit-profile-btn">
+            Analyze Resume
+          </button>
+        </section>
+      </WorkspaceLayout>
+    ) : (
+      <Navigate to="/login" replace />
+    )
+  }
+/>
+<Route
+  path="/mock-interview"
+  element={
+    user ? (
+      <WorkspaceLayout user={user} logout={logout}>
+        <header className="dashboard-header">
+          <div>
+            <p className="header-eyebrow">YOUR WORKSPACE</p>
+            <h1>Mock Interview</h1>
+          </div>
+        </header>
+
+        <section className="dashboard-intro">
+          <h2>Practice Your Interview Skills</h2>
+          <p>
+            Prepare for technical and HR interviews with AI-powered
+            interview practice.
+          </p>
+        </section>
+      </WorkspaceLayout>
+    ) : (
+      <Navigate to="/login" replace />
+    )
+  }
+/>
+<Route
+  path="/jobs"
+  element={
+    user ? (
+      <WorkspaceLayout user={user} logout={logout}>
+        <header className="dashboard-header">
+          <div>
+            <p className="header-eyebrow">YOUR WORKSPACE</p>
+            <h1>Job Recommendations</h1>
+          </div>
+        </header>
+
+        <section className="dashboard-intro">
+          <h2>Find Your Next Opportunity</h2>
+          <p>
+            Discover job opportunities based on your skills,
+            interests, and career goals.
+          </p>
         </section>
       </WorkspaceLayout>
     ) : (

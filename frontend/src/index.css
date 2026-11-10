@@ -55,14 +55,9 @@ body {
 }
 
 #root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
   box-sizing: border-box;
 }
 
@@ -109,39 +104,7 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
-/* Dashboard feature cards */
-.dashboard-links {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin: 24px 0;
-}
 
-.feature-card {
-  padding: 20px;
-  border: 1px solid #293451;
-  border-radius: 14px;
-  background: #151e36;
-  transition: transform 0.2s ease, border-color 0.2s ease;
-}
-
-.feature-card:hover {
-  transform: translateY(-3px);
-  border-color: #7185ff;
-}
-
-.feature-card h3 {
-  margin: 0 0 10px;
-  color: #f8fafc;
-  font-size: 16px;
-}
-
-.feature-card p {
-  margin: 0 0 16px;
-  color: #9ca9c4;
-  font-size: 13px;
-  line-height: 1.6;
-}
 
 .feature-card span {
   display: inline-block;
