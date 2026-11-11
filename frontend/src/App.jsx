@@ -1,3 +1,4 @@
+import ReactMarkdown from 'react-markdown'
 import { useEffect, useState } from 'react'
 import {
   BrowserRouter,
@@ -51,6 +52,13 @@ function AppContent() {
   const [user, setUser] = useState(null)
   const [isEditingProfile, setIsEditingProfile] = useState(false)
   const [checkingAuth, setCheckingAuth] = useState(true)
+  const [education, setEducation] = useState('')
+  const [skills, setSkills] = useState('')
+  const [interests, setInterests] = useState('')
+  const [targetRole, setTargetRole] = useState('')
+  const [roadmapLoading, setRoadmapLoading] = useState(false)
+  const [roadmap, setRoadmap] = useState('')
+  const [profileMessage, setProfileMessage] = useState('')
 
   useEffect(() => {
     const token = localStorage.getItem('careerpilot_token')
@@ -128,12 +136,49 @@ function AppContent() {
       setLoading(false)
     }
   }
+  async function generateRoadmap() {
+  if (!education.trim() || !skills.trim() || !interests.trim() || !targetRole.trim()) {
+    setError('Please fill in all career profile fields.')
+    return
+  }
+
+  setError('')
+  setRoadmap('')
+  setRoadmapLoading(true)
+
+  try {
+    const response = await fetch('/api/career/roadmap', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        education,
+        skills,
+        interests,
+        targetRole,
+      }),
+    })
+
+    const data = await response.text()
+
+    if (!response.ok) {
+      throw new Error(data || 'Failed to generate roadmap')
+    }
+
+    setRoadmap(data)
+  } catch (err) {
+    setError(err.message || 'Something went wrong')
+  } finally {
+    setRoadmapLoading(false)
+  }
+}
 async function saveProfile() {
   const token = localStorage.getItem('careerpilot_token')
 
   setProfileLoading(true)
   setError('')
-  setMessage('')
+  setProfileMessage('')
 
   try {
     const response = await fetch('/api/auth/me', {
@@ -154,7 +199,7 @@ async function saveProfile() {
     setUser(data)
     setName(data.name)
     setIsEditingProfile(false)
-    setMessage('Profile updated successfully!')
+    setProfileMessage('Profile updated successfully!')
   } catch (err) {
     setError(err.message || 'Could not update profile')
   } finally {
@@ -431,7 +476,9 @@ async function saveProfile() {
           <p className="section-description">
             Your account information.
           </p>
-          {message && <p className="success-message">{message}</p>}
+          {profileMessage && (
+  <p className="success-message">{profileMessage}</p>
+)}
 {error && <p className="error-message">{error}</p>}
 
           <div className="profile-card">
@@ -507,13 +554,76 @@ async function saveProfile() {
           </div>
         </header>
 
-        <section className="dashboard-intro">
-          <h2>Plan Your Career</h2>
-          <p>
-            Get personalized career guidance based on your skills,
-            interests, and goals.
-          </p>
-        </section>
+       <section className="dashboard-intro">
+  <h2>Career Profile</h2>
+  <p>
+    Tell us about your education, skills and interests
+    to get personalized career guidance.
+  </p>
+
+  <div className="career-form">
+    <label>
+      Education
+      <input
+        value={education}
+        onChange={(event) => setEducation(event.target.value)}
+        placeholder="e.g. B.Tech Computer Science"
+      />
+    </label>
+
+    <label>
+      Technical Skills
+      <input
+        value={skills}
+        onChange={(event) => setSkills(event.target.value)}
+        placeholder="e.g. Java, SQL, React"
+      />
+    </label>
+
+    <label>
+      Interests
+      <input
+        value={interests}
+        onChange={(event) => setInterests(event.target.value)}
+        placeholder="e.g. Backend Development, AI"
+      />
+    </label>
+
+    <label>
+      Target Job Role
+      <input
+        value={targetRole}
+        onChange={(event) => setTargetRole(event.target.value)}
+        placeholder="e.g. Java Backend Developer"
+      />
+    </label>
+  </div>
+ <button
+  type="button"
+  className="edit-profile-btn"
+  onClick={generateRoadmap}
+  disabled={roadmapLoading}
+>
+  {roadmapLoading ? 'Generating...' : 'Generate Career Roadmap'}
+</button>
+
+{roadmap && (
+  <>
+    <div className="roadmap-result">
+      <ReactMarkdown>{roadmap}</ReactMarkdown>
+    </div>
+
+    <button
+      type="button"
+      className="edit-profile-btn"
+      onClick={() => window.print()}
+    >
+      Download Roadmap as PDF
+    </button>
+  </>
+)}
+{error && <p className="error-message">{error}</p>}
+</section>
       </WorkspaceLayout>
     ) : (
       <Navigate to="/login" replace />
