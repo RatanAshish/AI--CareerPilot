@@ -107,7 +107,39 @@ public ResponseEntity<?> updateCurrentUser(
         );
     }
 }
+@GetMapping("/career-profile")
+public ResponseEntity<?> getCareerProfile(
+        org.springframework.security.core.Authentication authentication) {
 
+    User user = authService.getUserByEmail(authentication.getName());
+
+    return ResponseEntity.ok(
+            Map.of(
+                    "education", user.getEducation() == null ? "" : user.getEducation(),
+                    "skills", user.getSkills() == null ? "" : user.getSkills(),
+                    "interests", user.getInterests() == null ? "" : user.getInterests(),
+                    "targetRole", user.getTargetRole() == null ? "" : user.getTargetRole()
+            )
+    );
+}
+
+@PutMapping("/career-profile")
+public ResponseEntity<?> updateCareerProfile(
+        org.springframework.security.core.Authentication authentication,
+        @RequestBody Map<String, String> request) {
+
+    authService.updateCareerProfile(
+            authentication.getName(),
+            request.get("education"),
+            request.get("skills"),
+            request.get("interests"),
+            request.get("targetRole")
+    );
+
+    return ResponseEntity.ok(
+            Map.of("message", "Career profile saved successfully")
+    );
+}
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<?> handleValidationErrors(
             MethodArgumentNotValidException ex) {

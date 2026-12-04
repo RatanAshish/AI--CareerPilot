@@ -34,7 +34,8 @@ public class SecurityConfig {
                     "/api/health",
                     "/api/auth/register",
                    "/api/auth/login",
-                "/api/career/roadmap"
+                "/api/career/roadmap",
+                "/error"
                 ).permitAll()
                 .anyRequest().authenticated()
             )

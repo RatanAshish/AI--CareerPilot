@@ -19,6 +19,17 @@ public class User {
 
     @Column(nullable = false)
     private String password;
+    @Column
+private String education;
+
+@Column
+private String skills;
+
+@Column
+private String interests;
+
+@Column
+private String targetRole;
 
     public User() {
     }
@@ -56,4 +67,35 @@ public class User {
     public void setPassword(String password) {
         this.password = password;
     }
+    public String getEducation() {
+    return education;
+}
+
+public void setEducation(String education) {
+    this.education = education;
+}
+
+public String getSkills() {
+    return skills;
+}
+
+public void setSkills(String skills) {
+    this.skills = skills;
+}
+
+public String getInterests() {
+    return interests;
+}
+
+public void setInterests(String interests) {
+    this.interests = interests;
+}
+
+public String getTargetRole() {
+    return targetRole;
+}
+
+public void setTargetRole(String targetRole) {
+    this.targetRole = targetRole;
+}
 }

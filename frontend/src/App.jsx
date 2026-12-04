@@ -6,6 +6,7 @@ import {
   Route,
   Navigate,
   useNavigate,
+  useLocation,
   Link,
   Outlet,
 } from 'react-router-dom'
@@ -40,6 +41,7 @@ function WorkspaceLayout({ user, logout, children }) {
 }
 function AppContent() {
   const navigate = useNavigate()
+  const location = useLocation()
 
   const [isLogin, setIsLogin] = useState(true)
   const [name, setName] = useState('')
@@ -58,7 +60,17 @@ function AppContent() {
   const [targetRole, setTargetRole] = useState('')
   const [roadmapLoading, setRoadmapLoading] = useState(false)
   const [roadmap, setRoadmap] = useState('')
+  const [roadmapHistory, setRoadmapHistory] = useState([])
+  const [historyLoading, setHistoryLoading] = useState(false)
+  const [historyError, setHistoryError] = useState('')
+  const [searchTerm, setSearchTerm] = useState('')
+  const [sortOrder, setSortOrder] = useState('newest')
   const [profileMessage, setProfileMessage] = useState('')
+  const [resumeFile, setResumeFile] = useState(null)
+  const [resumeTargetRole, setResumeTargetRole] = useState('')
+  const [resumeAnalysis, setResumeAnalysis] = useState('')
+  const [resumeLoading, setResumeLoading] = useState(false)
+  const [resumeError, setResumeError] = useState('')
 
   useEffect(() => {
     const token = localStorage.getItem('careerpilot_token')
@@ -69,7 +81,11 @@ function AppContent() {
     }
 
     loadProfile(token)
-      .then(() => navigate('/dashboard', { replace: true }))
+      .then(() => {
+        if (location.pathname === '/' || location.pathname === '/login') {
+          navigate('/dashboard', { replace: true })
+        }
+      })
       .catch(() => {
         localStorage.removeItem('careerpilot_token')
         setUser(null)
@@ -147,11 +163,14 @@ function AppContent() {
   setRoadmapLoading(true)
 
   try {
-    const response = await fetch('/api/career/roadmap', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+    const token = localStorage.getItem('careerpilot_token')
+
+const response = await fetch('/api/career/roadmap', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`,
+  },
       body: JSON.stringify({
         education,
         skills,
@@ -171,6 +190,119 @@ function AppContent() {
     setError(err.message || 'Something went wrong')
   } finally {
     setRoadmapLoading(false)
+  }
+}
+async function loadRoadmapHistory() {
+  const token = localStorage.getItem('careerpilot_token')
+
+  setHistoryLoading(true)
+  setHistoryError('')
+
+  try {
+    const response = await fetch('/api/career/history', {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    })
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Failed to load roadmap history')
+    }
+
+    setRoadmapHistory(data)
+  } catch (err) {
+    setHistoryError(err.message || 'Could not load roadmap history')
+  } finally {
+    setHistoryLoading(false)
+  }
+}
+async function loadCareerProfile() {
+  const token = localStorage.getItem('careerpilot_token')
+
+  try {
+    const response = await fetch('/api/auth/career-profile', {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    })
+
+    if (!response.ok) {
+      throw new Error('Failed to load career profile')
+    }
+
+    const data = await response.json()
+
+    setEducation(data.education || '')
+    setSkills(data.skills || '')
+    setInterests(data.interests || '')
+    setTargetRole(data.targetRole || '')
+  } catch (err) {
+    setError(err.message)
+  }
+}
+async function saveCareerProfile() {
+  const token = localStorage.getItem('careerpilot_token')
+
+  try {
+    const response = await fetch('/api/auth/career-profile', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        education,
+        skills,
+        interests,
+        targetRole,
+      }),
+    })
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Failed to save career profile')
+    }
+
+    alert('Career profile saved successfully!')
+  } catch (err) {
+    setError(err.message)
+  }
+}
+useEffect(() => {
+  if (user && location.pathname === '/career-guidance') {
+    loadRoadmapHistory()
+    loadCareerProfile()
+  }
+}, [user, location.pathname])
+async function deleteRoadmap(id) {
+  const confirmDelete = window.confirm(
+    'Are you sure you want to delete this roadmap?'
+  )
+
+  if (!confirmDelete) return
+
+  const token = localStorage.getItem('careerpilot_token')
+
+  try {
+    const response = await fetch(`/api/career/history/${id}`, {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    })
+
+    if (!response.ok) {
+      throw new Error('Failed to delete roadmap')
+    }
+
+    await loadRoadmapHistory()
+
+    setRoadmap('')
+  } catch (err) {
+    setHistoryError(err.message)
   }
 }
 async function saveProfile() {
@@ -206,6 +338,44 @@ async function saveProfile() {
     setProfileLoading(false)
   }
 }
+async function analyzeResume() {
+    if (!resumeFile) {
+      setResumeError('Please select a PDF resume first.')
+      return
+    }
+
+    setResumeError('')
+    setResumeAnalysis('')
+    setResumeLoading(true)
+
+    try {
+      const token = localStorage.getItem('careerpilot_token')
+      const formData = new FormData()
+      formData.append('file', resumeFile)
+      formData.append('targetRole', resumeTargetRole)
+
+      const response = await fetch('/api/resume/analyze', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body: formData,
+      })
+
+      const text = await response.text()
+      const data = text ? JSON.parse(text) : {}
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to analyze resume')
+      }
+
+      setResumeAnalysis(data.analysis || '')
+    } catch (err) {
+      setResumeError(err.message || 'Could not analyze resume')
+    } finally {
+      setResumeLoading(false)
+    }
+  }
   function logout() {
     localStorage.removeItem('careerpilot_token')
     setUser(null)
@@ -598,15 +768,33 @@ async function saveProfile() {
       />
     </label>
   </div>
- <button
-  type="button"
-  className="edit-profile-btn"
-  onClick={generateRoadmap}
-  disabled={roadmapLoading}
->
-  {roadmapLoading ? 'Generating...' : 'Generate Career Roadmap'}
-</button>
+ <div className="career-actions">
+  <button
+    type="button"
+    className="edit-profile-btn"
+    onClick={generateRoadmap}
+    disabled={roadmapLoading}
+  >
+    {roadmapLoading ? 'Generating...' : 'Generate Career Roadmap'}
+  </button>
 
+  <button
+    type="button"
+    className="secondary-btn"
+    onClick={saveCareerProfile}
+  >
+    Save Career Profile
+  </button>
+
+  <button
+    type="button"
+    className="secondary-btn"
+    onClick={loadRoadmapHistory}
+    disabled={historyLoading}
+  >
+    {historyLoading ? 'Loading History...' : 'View Saved Roadmaps'}
+  </button>
+</div>
 {roadmap && (
   <>
     <div className="roadmap-result">
@@ -623,6 +811,80 @@ async function saveProfile() {
   </>
 )}
 {error && <p className="error-message">{error}</p>}
+<div className="roadmap-history">
+  <h2>Saved Roadmap History</h2>
+  <div className="roadmap-filters">
+  <select
+    value={sortOrder}
+    onChange={(event) => setSortOrder(event.target.value)}
+  >
+    <option value="newest">Newest First</option>
+    <option value="oldest">Oldest First</option>
+  </select>
+
+  <input
+    type="text"
+    placeholder="Search by target job role..."
+    value={searchTerm}
+    onChange={(event) => setSearchTerm(event.target.value)}
+  />
+</div>
+
+  {historyLoading && <p>Loading saved roadmaps...</p>}
+
+  {historyError && (
+    <p className="error-message">{historyError}</p>
+  )}
+
+  {!historyLoading && roadmapHistory.length === 0 && !historyError && (
+    <p>No saved roadmaps found. Generate your first roadmap!</p>
+  )}
+
+  {roadmapHistory
+  .filter((item) =>
+    (item.targetRole || '')
+      .toLowerCase()
+      .includes(searchTerm.toLowerCase())
+  )
+  .sort((a, b) => {
+    const dateA = new Date(a.createdAt).getTime()
+    const dateB = new Date(b.createdAt).getTime()
+
+    return sortOrder === 'newest'
+      ? dateB - dateA
+      : dateA - dateB
+  })
+  .map((item) => (
+    <div className="summary-card" key={item.id}>
+      <h3>{item.targetRole}</h3>
+
+      <p><strong>Education:</strong> {item.education}</p>
+
+      <p>
+        <strong>Created:</strong>{' '}
+        {new Date(item.createdAt).toLocaleString()}
+      </p>
+
+      <div className="card-actions">
+        <button
+          type="button"
+          className="edit-profile-btn"
+          onClick={() => setRoadmap(item.roadmapText)}
+        >
+          View Roadmap
+        </button>
+
+        <button
+          type="button"
+          className="danger-btn"
+          onClick={() => deleteRoadmap(item.id)}
+        >
+          Delete Roadmap
+        </button>
+      </div>
+    </div>
+  ))}
+</div>
 </section>
       </WorkspaceLayout>
     ) : (
@@ -649,14 +911,49 @@ async function saveProfile() {
             improvement suggestions.
           </p>
 
-          <div className="resume-upload-box">
-            <input type="file" accept=".pdf" />
-            <p>Choose your resume in PDF format</p>
+          <div className="career-form" style={{ marginBottom: '20px' }}>
+            <label>
+              Target Job Role (Optional)
+              <input
+                value={resumeTargetRole}
+                onChange={(event) => setResumeTargetRole(event.target.value)}
+                placeholder="e.g. Java Backend Intern, SDE Intern"
+              />
+            </label>
           </div>
 
-          <button type="button" className="edit-profile-btn">
-            Analyze Resume
+          <div className="resume-upload-box">
+            <input
+              type="file"
+              accept=".pdf"
+              onChange={(event) => {
+                setResumeFile(event.target.files?.[0] || null)
+                setResumeError('')
+              }}
+            />
+            <p>
+              {resumeFile
+                ? `Selected: ${resumeFile.name}`
+                : 'Choose your resume in PDF format'}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            className="edit-profile-btn"
+            onClick={analyzeResume}
+            disabled={resumeLoading}
+          >
+            {resumeLoading ? 'Analyzing Resume...' : 'Analyze Resume'}
           </button>
+
+          {resumeError && <p className="error-message">{resumeError}</p>}
+
+          {resumeAnalysis && (
+            <div className="roadmap-result">
+              <ReactMarkdown>{resumeAnalysis}</ReactMarkdown>
+            </div>
+          )}
         </section>
       </WorkspaceLayout>
     ) : (

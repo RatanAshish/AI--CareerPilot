@@ -1,4 +1,3 @@
-
 package com.careerpilot.auth;
 
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -57,6 +56,22 @@ public class AuthService {
 
     User user = getUserByEmail(email);
     user.setName(newName.trim());
+
+    return userRepository.save(user);
+}
+public User updateCareerProfile(
+        String email,
+        String education,
+        String skills,
+        String interests,
+        String targetRole) {
+
+    User user = getUserByEmail(email);
+
+    user.setEducation(education);
+    user.setSkills(skills);
+    user.setInterests(interests);
+    user.setTargetRole(targetRole);
 
     return userRepository.save(user);
 }

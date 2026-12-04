@@ -39,8 +39,12 @@ public class GeminiService {
                             Map.of("text", prompt)
                         )
                     )
-                )
-            );
+                ),
+                "generationConfig", Map.of(
+                    "maxOutputTokens", 1200,
+                    "temperature", 0.4
+            )
+        );
 
             try {
                 Map<?, ?> response = restClient.post()
@@ -55,12 +59,13 @@ public class GeminiService {
                 Map<?, ?> content = (Map<?, ?>) candidate.get("content");
                 List<?> parts = (List<?>) content.get("parts");
                 Map<?, ?> part = (Map<?, ?>) parts.get(0);
-
+System.out.println("Used Gemini model: " + model);
                 return (String) part.get("text");
 
             } catch (HttpStatusCodeException ex) {
 
                 int status = ex.getStatusCode().value();
+                System.out.println("Model skipped (" + status + "): " + model);
 
                 if (status == 503 || status == 429 || status == 404) {
                     lastError = ex;
