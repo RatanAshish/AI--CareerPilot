@@ -1,3 +1,6 @@
+import MockInterviewRoom from './MockInterviewRoom'
+import JobsPage from './JobsPage'
+import DashboardWidgets from './DashboardWidgets'
 import ReactMarkdown from 'react-markdown'
 import { useEffect, useState } from 'react'
 import {
@@ -8,6 +11,7 @@ import {
   useNavigate,
   useLocation,
   Link,
+  NavLink,
   Outlet,
 } from 'react-router-dom'
 import './App.css'
@@ -16,27 +20,50 @@ function WorkspaceLayout({ user, logout, children }) {
   return (
     <div className="dashboard-layout">
       <aside className="dashboard-sidebar">
-        <h2>AI CareerPilot</h2>
-        <p className="sidebar-label">WORKSPACE</p>
+        <div className="sidebar-brand">
+          <div className="brand-badge">🚀</div>
+          <div>
+            <h2>AI CareerPilot</h2>
+            <p className="brand-tagline">Plan. Prepare. Achieve.</p>
+          </div>
+        </div>
 
         <nav className="sidebar-nav">
-          <Link to="/dashboard" className="sidebar-link">Dashboard</Link>
-          <Link to="/profile" className="sidebar-link">My Profile</Link>
-          <Link to="/career-guidance" className="sidebar-link">Career Guidance</Link>
-          <Link to="/resume-analyzer" className="sidebar-link">AI Resume Analyzer</Link>
-          <Link to="/mock-interview" className="sidebar-link">Mock Interview</Link>
-          <Link to="/jobs" className="sidebar-link">Job Recommendations</Link>
+          <NavLink to="/dashboard" className="sidebar-link">
+            <span>🏠</span> Dashboard
+          </NavLink>
+          <NavLink to="/profile" className="sidebar-link">
+            <span>👤</span> My Profile
+          </NavLink>
+          <NavLink to="/career-guidance" className="sidebar-link">
+            <span>🧭</span> Career Guidance
+          </NavLink>
+          <NavLink to="/resume-analyzer" className="sidebar-link">
+            <span>📄</span> Resume Analyzer
+          </NavLink>
+          <NavLink to="/mock-interview" className="sidebar-link">
+            <span>🎥</span> Mock Interview
+          </NavLink>
+          <NavLink to="/jobs" className="sidebar-link">
+            <span>💼</span> Jobs
+          </NavLink>
         </nav>
 
         <button className="sidebar-logout" onClick={logout}>
-          Logout
+          <span>🚪</span> Logout
         </button>
+
+        <div className="sidebar-promo">
+          <div className="promo-icon">🏆</div>
+          <h4>Your Career, Our Mission</h4>
+          <p>Get AI-powered guidance and land your dream job!</p>
+        </div>
       </aside>
 
       <main className="dashboard-main">
         {children}
       </main>
-   </div>
+    </div>
   )
 }
 function AppContent() {
@@ -71,6 +98,20 @@ function AppContent() {
   const [resumeAnalysis, setResumeAnalysis] = useState('')
   const [resumeLoading, setResumeLoading] = useState(false)
   const [resumeError, setResumeError] = useState('')
+  const [resumeHistory, setResumeHistory] = useState([])
+  const [resumeHistoryLoading, setResumeHistoryLoading] = useState(false)
+  const [interviewRole, setInterviewRole] = useState('')
+  const [interviewType, setInterviewType] = useState('Technical')
+  const [interviewDifficulty, setInterviewDifficulty] = useState('Medium')
+  const [interviewQuestions, setInterviewQuestions] = useState([])
+  const [interviewAnswers, setInterviewAnswers] = useState([])
+  const [interviewFeedback, setInterviewFeedback] = useState('')
+  const [interviewLoading, setInterviewLoading] = useState(false)
+  const [interviewEvaluating, setInterviewEvaluating] = useState(false)
+  const [interviewError, setInterviewError] = useState('')
+  const [interviewHistory, setInterviewHistory] = useState([])
+  const [interviewHistoryLoading, setInterviewHistoryLoading] = useState(false)
+  const [interviewActive, setInterviewActive] = useState(false)
 
   useEffect(() => {
     const token = localStorage.getItem('careerpilot_token')
@@ -276,6 +317,13 @@ useEffect(() => {
     loadRoadmapHistory()
     loadCareerProfile()
   }
+
+if (user && location.pathname === '/resume-analyzer') {
+    loadResumeHistory()
+  }
+  if (user && location.pathname === '/mock-interview') {
+    loadInterviewHistory()
+  }
 }, [user, location.pathname])
 async function deleteRoadmap(id) {
   const confirmDelete = window.confirm(
@@ -370,10 +418,181 @@ async function analyzeResume() {
       }
 
       setResumeAnalysis(data.analysis || '')
+      await loadResumeHistory()
     } catch (err) {
       setResumeError(err.message || 'Could not analyze resume')
     } finally {
       setResumeLoading(false)
+    }
+  }
+
+  async function loadResumeHistory() {
+    const token = localStorage.getItem('careerpilot_token')
+    setResumeHistoryLoading(true)
+
+    try {
+      const response = await fetch('/api/resume/history', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to load resume history')
+      }
+
+      const data = await response.json()
+      setResumeHistory(data)
+    } catch (err) {
+      setResumeError(err.message || 'Could not load resume history')
+    } finally {
+      setResumeHistoryLoading(false)
+    }
+  }
+
+  async function deleteResumeHistory(id) {
+    const confirmDelete = window.confirm('Delete this saved resume analysis?')
+    if (!confirmDelete) return
+
+    const token = localStorage.getItem('careerpilot_token')
+
+    try {
+      const response = await fetch(`/api/resume/history/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to delete resume analysis')
+      }
+
+      await loadResumeHistory()
+      setResumeAnalysis('')
+    } catch (err) {
+      setResumeError(err.message || 'Could not delete resume analysis')
+    }
+  }
+  async function generateInterviewQuestions() {
+    if (!interviewRole.trim()) {
+      setInterviewError('Please enter a target job role.')
+      return
+    }
+
+    setInterviewError('')
+    setInterviewFeedback('')
+    setInterviewQuestions([])
+    setInterviewAnswers([])
+    setInterviewLoading(true)
+
+    try {
+      const token = localStorage.getItem('careerpilot_token')
+      const response = await fetch('/api/interview/generate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          targetRole: interviewRole,
+          interviewType,
+          difficulty: interviewDifficulty,
+        }),
+      })
+
+      const text = await response.text()
+      const data = text ? JSON.parse(text) : {}
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to generate questions')
+      }
+
+      const qs = data.questions || []
+      setInterviewQuestions(qs)
+      setInterviewAnswers(qs.map(() => ''))
+    } catch (err) {
+      setInterviewError(err.message || 'Could not generate questions')
+    } finally {
+      setInterviewLoading(false)
+    }
+  }
+
+  async function evaluateInterview() {
+    setInterviewError('')
+    setInterviewEvaluating(true)
+
+    try {
+      const token = localStorage.getItem('careerpilot_token')
+      const response = await fetch('/api/interview/evaluate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          targetRole: interviewRole,
+          interviewType,
+          difficulty: interviewDifficulty,
+          questions: interviewQuestions,
+          answers: interviewAnswers,
+        }),
+      })
+
+      const text = await response.text()
+      const data = text ? JSON.parse(text) : {}
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to evaluate answers')
+      }
+
+      setInterviewFeedback(data.feedback || '')
+      await loadInterviewHistory()
+    } catch (err) {
+      setInterviewError(err.message || 'Could not evaluate answers')
+    } finally {
+      setInterviewEvaluating(false)
+    }
+  }
+
+  async function loadInterviewHistory() {
+    const token = localStorage.getItem('careerpilot_token')
+    setInterviewHistoryLoading(true)
+
+    try {
+      const response = await fetch('/api/interview/history', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to load interview history')
+      }
+
+      const data = await response.json()
+      setInterviewHistory(data)
+    } catch (err) {
+      setInterviewError(err.message || 'Could not load interview history')
+    } finally {
+      setInterviewHistoryLoading(false)
+    }
+  }
+
+  async function deleteInterviewHistory(id) {
+    const confirmDelete = window.confirm('Delete this saved mock interview?')
+    if (!confirmDelete) return
+
+    const token = localStorage.getItem('careerpilot_token')
+
+    try {
+      const response = await fetch(`/api/interview/history/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to delete mock interview')
+      }
+
+      await loadInterviewHistory()
+      setInterviewFeedback('')
+    } catch (err) {
+      setInterviewError(err.message || 'Could not delete mock interview')
     }
   }
   function logout() {
@@ -532,90 +751,73 @@ async function analyzeResume() {
                   </div>
                 </header>
 
-                <section className="dashboard-intro">
-                  <p className="header-eyebrow">CAREER DEVELOPMENT</p>
-                  <h2>Welcome back, {user.name}!</h2>
-                  <p>
-                    Build your skills, improve your resume, and prepare
-                    for your next career opportunity.
-                  </p>
-                </section>
-                <section className="progress-summary">
-  <div className="summary-card">
-    <p>Resume Analysis</p>
-    <h3>Not started</h3>
-  </div>
-
-  <div className="summary-card">
-    <p>Interview Practice</p>
-    <h3>Not started</h3>
-  </div>
-
-  <div className="summary-card">
-    <p>Career Roadmap</p>
-    <h3>Coming soon</h3>
-  </div>
-</section>
-                <section className="dashboard-section">
-                  <h2>Explore your workspace</h2>
-                  <p className="section-description">
-                    Your career tools, all in one place.
-                  </p>
-
-                  <div className="dashboard-links">
-                    <article
-  className="feature-card"
-  id="career"
-  onClick={() => navigate('/career-guidance')}
-  style={{ cursor: 'pointer' }}
->
-                      <h3>Career Guidance</h3>
-                      <p>
-                        Explore career paths based on your skills and goals.
-                      </p>
-                      <span>Coming soon</span>
-                    </article>
-
-                   <article
-  className="feature-card"
-  id="resume"
-  onClick={() => navigate('/resume-analyzer')}
-  style={{ cursor: 'pointer' }}
->
-                      <h3>AI Resume Analyzer</h3>
-                      <p>
-                        Identify resume improvements and skill gaps.
-                      </p>
-                    <span>Open Analyzer →</span>
-                    </article>
-
-                  <article
-  className="feature-card"
-  id="interview"
-  onClick={() => navigate('/mock-interview')}
-  style={{ cursor: 'pointer' }}
->
-                      <h3>Mock Interview</h3>
-                      <p>
-                        Practice interview questions for your target role.
-                      </p>
-                      <span>Coming soon</span>
-                    </article>
-
-                 <article
-  className="feature-card"
-  id="jobs"
-  onClick={() => navigate('/jobs')}
-  style={{ cursor: 'pointer' }}
->
-                      <h3>Job Recommendations</h3>
-                      <p>
-                        Discover opportunities matching your career goals.
-                      </p>
-                      <span>Coming soon</span>
-                    </article>
+               <section className="hero-banner">
+                  <div className="hero-content">
+                    <h2>Welcome back, {user.name}! 👋</h2>
+                    <p>
+                      Let's continue your journey towards a successful career.
+                    </p>
+                    <button
+                      type="button"
+                      className="hero-cta"
+                      onClick={() => navigate('/career-guidance')}
+                    >
+                      🚀 Get Your Career Roadmap →
+                    </button>
                   </div>
                 </section>
+
+                <section className="dashboard-section">
+                  <h2 className="section-title-icon">⚡ Quick Actions</h2>
+
+                  <div className="quick-actions-grid">
+                    <div
+                      className="quick-card quick-blue"
+                      onClick={() => navigate('/career-guidance')}
+                    >
+                      <div className="quick-icon">🧭</div>
+                      <div>
+                        <h3>Generate Career Roadmap</h3>
+                        <p>Get your personalized path</p>
+                      </div>
+                    </div>
+
+                    <div
+                      className="quick-card quick-green"
+                      onClick={() => navigate('/resume-analyzer')}
+                    >
+                      <div className="quick-icon">📄</div>
+                      <div>
+                        <h3>Analyze Resume</h3>
+                        <p>Improve your resume</p>
+                      </div>
+                    </div>
+
+                    <div
+                      className="quick-card quick-purple"
+                      onClick={() => navigate('/mock-interview')}
+                    >
+                      <div className="quick-icon">🎥</div>
+                      <div>
+                        <h3>Start Mock Interview</h3>
+                        <p>Practice with AI</p>
+                      </div>
+                    </div>
+
+                    <div
+                      className="quick-card quick-orange"
+                      onClick={() => navigate('/jobs')}
+                    >
+                      <div className="quick-icon">💼</div>
+                      <div>
+                        <h3>Explore Jobs</h3>
+                        <p>Find your dream job</p>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+               <DashboardWidgets user={user} navigate={navigate} />
 
                 <footer className="dashboard-footer">
                   Signed in as {user.email}
@@ -950,10 +1152,58 @@ async function analyzeResume() {
           {resumeError && <p className="error-message">{resumeError}</p>}
 
           {resumeAnalysis && (
-            <div className="roadmap-result">
-              <ReactMarkdown>{resumeAnalysis}</ReactMarkdown>
-            </div>
+            <>
+              <div className="roadmap-result">
+                <ReactMarkdown>{resumeAnalysis}</ReactMarkdown>
+              </div>
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={() => window.print()}
+              >
+                Download Analysis as PDF
+              </button>
+            </>
           )}
+
+          <div className="roadmap-history">
+            <h2>Saved Resume Analyses</h2>
+
+            {resumeHistoryLoading && <p>Loading saved analyses...</p>}
+
+            {!resumeHistoryLoading && resumeHistory.length === 0 && (
+              <p>No saved resume analyses yet. Upload a resume to get started!</p>
+            )}
+
+            {resumeHistory.map((item) => (
+              <div className="summary-card" key={item.id}>
+                <h3>{item.fileName}</h3>
+                <p><strong>Target Role:</strong> {item.targetRole}</p>
+                <p>
+                  <strong>Analyzed:</strong>{' '}
+                  {new Date(item.createdAt).toLocaleString()}
+                </p>
+
+                <div className="card-actions">
+                  <button
+                    type="button"
+                    className="edit-profile-btn"
+                    onClick={() => setResumeAnalysis(item.analysisText)}
+                  >
+                    View Analysis
+                  </button>
+
+                  <button
+                    type="button"
+                    className="danger-btn"
+                    onClick={() => deleteResumeHistory(item.id)}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
         </section>
       </WorkspaceLayout>
     ) : (
@@ -974,11 +1224,136 @@ async function analyzeResume() {
         </header>
 
         <section className="dashboard-intro">
-          <h2>Practice Your Interview Skills</h2>
+          <h2>Start a Mock Interview</h2>
           <p>
-            Prepare for technical and HR interviews with AI-powered
-            interview practice.
+            Choose your target role, round type, and difficulty to get 5 AI-generated
+            interview questions and detailed feedback.
           </p>
+
+          <div className="career-form">
+            <label>
+              Target Job Role
+              <input
+                value={interviewRole}
+                onChange={(event) => setInterviewRole(event.target.value)}
+                placeholder="e.g. Java Backend Intern, SDE Intern"
+              />
+            </label>
+
+            <label>
+              Interview Type
+              <select
+                value={interviewType}
+                onChange={(event) => setInterviewType(event.target.value)}
+              >
+                <option value="Technical">Technical</option>
+                <option value="HR">HR / Behavioral</option>
+                <option value="Mixed">Mixed (Technical + HR)</option>
+              </select>
+            </label>
+
+            <label>
+              Difficulty
+              <select
+                value={interviewDifficulty}
+                onChange={(event) => setInterviewDifficulty(event.target.value)}
+              >
+                <option value="Easy">Easy</option>
+                <option value="Medium">Medium</option>
+                <option value="Hard">Hard</option>
+              </select>
+            </label>
+          </div>
+
+          <div className="career-actions">
+            <button
+              type="button"
+              className="edit-profile-btn"
+              onClick={() => {
+                if (!interviewRole.trim()) {
+                  setInterviewError('Please enter a target job role.')
+                  return
+                }
+                setInterviewError('')
+                setInterviewFeedback('')
+                setInterviewActive(true)
+              }}
+              disabled={interviewActive}
+            >
+              {interviewActive ? 'Interview In Progress...' : '🎥 Start Live Mock Interview'}
+            </button>
+          </div>
+
+          {interviewError && <p className="error-message">{interviewError}</p>}
+
+         {interviewActive && (
+            <MockInterviewRoom
+              targetRole={interviewRole}
+              interviewType={interviewType}
+              difficulty={interviewDifficulty}
+              onComplete={async (feedbackText) => {
+                setInterviewFeedback(feedbackText)
+                setInterviewActive(false)
+                await loadInterviewHistory()
+              }}
+              onCancel={() => setInterviewActive(false)}
+            />
+          )}
+          {interviewFeedback && (
+            <>
+              <div className="roadmap-result">
+                <ReactMarkdown>{interviewFeedback}</ReactMarkdown>
+              </div>
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={() => window.print()}
+              >
+                Download Feedback as PDF
+              </button>
+            </>
+          )}
+
+          <div className="roadmap-history">
+            <h2>Saved Mock Interviews</h2>
+
+            {interviewHistoryLoading && <p>Loading interview history...</p>}
+
+            {!interviewHistoryLoading && interviewHistory.length === 0 && (
+              <p>No saved mock interviews yet. Complete a session to see feedback here!</p>
+            )}
+
+            {interviewHistory.map((item) => (
+              <div className="summary-card" key={item.id}>
+                <h3>{item.targetRole}</h3>
+                <p>
+                  <strong>Round:</strong> {item.interviewType} ({item.difficulty})
+                </p>
+                <p>
+                  <strong>Completed:</strong>{' '}
+                  {new Date(item.createdAt).toLocaleString()}
+                </p>
+
+                <div className="card-actions">
+                  <button
+                    type="button"
+                    className="edit-profile-btn"
+                    onClick={() => setInterviewFeedback(item.feedbackText)}
+                  >
+                    View Feedback
+                  </button>
+
+                  <button
+                    type="button"
+                    className="danger-btn"
+                    onClick={() => deleteInterviewHistory(item.id)}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
         </section>
       </WorkspaceLayout>
     ) : (
@@ -998,13 +1373,7 @@ async function analyzeResume() {
           </div>
         </header>
 
-        <section className="dashboard-intro">
-          <h2>Find Your Next Opportunity</h2>
-          <p>
-            Discover job opportunities based on your skills,
-            interests, and career goals.
-          </p>
-        </section>
+        <JobsPage />
       </WorkspaceLayout>
     ) : (
       <Navigate to="/login" replace />
