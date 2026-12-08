@@ -1,6 +1,7 @@
 import MockInterviewRoom from './MockInterviewRoom'
 import JobsPage from './JobsPage'
 import DashboardWidgets from './DashboardWidgets'
+import AuthPage from './AuthPage'
 import ReactMarkdown from 'react-markdown'
 import { useEffect, useState } from 'react'
 import {
@@ -633,96 +634,13 @@ async function analyzeResume() {
           user ? (
             <Navigate to="/dashboard" replace />
           ) : (
-            <main className="auth-page">
-              <section className="auth-card">
-                <h1>AI CareerPilot</h1>
-                <p className="subtitle">
-                  Your journey to career success starts here.
-                </p>
-
-                <div className="auth-tabs">
-                  <button
-                    type="button"
-                    className={isLogin ? 'active' : ''}
-                    onClick={() => {
-                      setIsLogin(true)
-                      setMessage('')
-                      setError('')
-                    }}
-                  >
-                    Login
-                  </button>
-                  <button
-                    type="button"
-                    className={!isLogin ? 'active' : ''}
-                    onClick={() => {
-                      setIsLogin(false)
-                      setMessage('')
-                      setError('')
-                    }}
-                  >
-                    Register
-                  </button>
-                </div>
-
-                <h2>
-                  {isLogin ? 'Welcome back' : 'Create your account'}
-                </h2>
-
-                <form onSubmit={handleSubmit}>
-                  {!isLogin && (
-                    <label>
-                      Full name
-                      <input
-                        value={name}
-                        onChange={(event) => setName(event.target.value)}
-                        placeholder="Enter your name"
-                        required
-                      />
-                    </label>
-                  )}
-
-                  <label>
-                    Email
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                      placeholder="you@example.com"
-                      required
-                    />
-                  </label>
-
-                  <label>
-                    Password
-                    <input
-                      type="password"
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
-                      placeholder="Enter your password"
-                      minLength={8}
-                      maxLength={72}
-                      required
-                    />
-                  </label>
-
-                  <button
-                    className="submit-button"
-                    type="submit"
-                    disabled={loading}
-                  >
-                    {loading
-                      ? 'Please wait...'
-                      : isLogin
-                        ? 'Login'
-                        : 'Create account'}
-                  </button>
-                </form>
-
-                {message && <p className="success-message">{message}</p>}
-                {error && <p className="error-message">{error}</p>}
-              </section>
-            </main>
+            <AuthPage
+              onLoginSuccess={async (token) => {
+                localStorage.setItem('careerpilot_token', token)
+                await loadProfile(token)
+                navigate('/dashboard', { replace: true })
+              }}
+            />
           )
         }
       />

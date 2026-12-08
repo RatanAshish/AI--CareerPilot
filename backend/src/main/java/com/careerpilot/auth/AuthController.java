@@ -28,18 +28,23 @@ public class AuthController {
                 request.password()
             );
 
-            return ResponseEntity.status(HttpStatus.CREATED).body(
+          return ResponseEntity.status(HttpStatus.CREATED).body(
                 Map.of(
-                    "message", "Registration successful",
+                    "message", "OTP sent to your email. Please enter it to verify your account.",
+                    "requiresVerification", true,
                     "id", user.getId(),
                     "name", user.getName(),
                     "email", user.getEmail()
                 )
             );
 
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.badRequest().body(
                 Map.of("error", e.getMessage())
+            );
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(
+                Map.of("error", "Could not send verification email. Please check the email address and try again.")
             );
         }
     }
@@ -67,7 +72,52 @@ public class AuthController {
         }
     }
 
-   
+   @PostMapping("/verify-otp")
+    public ResponseEntity<?> verifyOtp(@RequestBody Map<String, String> request) {
+        try {
+            authService.verifyEmailOtp(
+                request.getOrDefault("email", ""),
+                request.getOrDefault("otp", "")
+            );
+            return ResponseEntity.ok(
+                Map.of("message", "Email verified successfully! You can now log in.")
+            );
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<?> forgotPassword(@RequestBody Map<String, String> request) {
+        try {
+            authService.sendPasswordResetOtp(request.getOrDefault("email", ""));
+            return ResponseEntity.ok(
+                Map.of("message", "A 6-digit password reset OTP has been sent to your email.")
+            );
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(
+                Map.of("error", "Could not send reset email. Please try again.")
+            );
+        }
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<?> resetPassword(@RequestBody Map<String, String> request) {
+        try {
+            authService.resetPassword(
+                request.getOrDefault("email", ""),
+                request.getOrDefault("otp", ""),
+                request.getOrDefault("newPassword", "")
+            );
+            return ResponseEntity.ok(
+                Map.of("message", "Password reset successful! You can now log in with your new password.")
+            );
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
     @GetMapping("/me")
     public ResponseEntity<?> getCurrentUser(
             org.springframework.security.core.Authentication authentication) {

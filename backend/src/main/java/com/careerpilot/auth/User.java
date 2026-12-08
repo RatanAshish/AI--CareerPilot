@@ -1,5 +1,6 @@
 
 package com.careerpilot.auth;
+import java.time.LocalDateTime;
 
 import jakarta.persistence.*;
 
@@ -30,6 +31,14 @@ private String interests;
 
 @Column
 private String targetRole;
+@Column
+private Boolean emailVerified = true;
+
+@Column
+private String otpCode;
+
+@Column
+private LocalDateTime otpExpiresAt;
 
     public User() {
     }
@@ -97,5 +106,28 @@ public String getTargetRole() {
 
 public void setTargetRole(String targetRole) {
     this.targetRole = targetRole;
+}
+public Boolean getEmailVerified() {
+    return emailVerified;
+}
+
+public void setEmailVerified(Boolean emailVerified) {
+    this.emailVerified = emailVerified;
+}
+
+public String getOtpCode() {
+    return otpCode;
+}
+
+public void setOtpCode(String otpCode) {
+    this.otpCode = otpCode;
+}
+
+public LocalDateTime getOtpExpiresAt() {
+    return otpExpiresAt;
+}
+
+public void setOtpExpiresAt(LocalDateTime otpExpiresAt) {
+    this.otpExpiresAt = otpExpiresAt;
 }
 }
