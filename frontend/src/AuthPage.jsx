@@ -122,8 +122,56 @@ export default function AuthPage({ onLoginSuccess }) {
   }
 
   return (
-    <main className="auth-page">
-      <section className="auth-card">
+    <main className="auth-page auth-split">
+      <aside className="auth-brand-panel">
+        <div className="auth-brand-top">
+          <span className="auth-logo-pill">🚀 AI CareerPilot</span>
+          <h1>Crack your dream placement with AI.</h1>
+          <p>
+            One workspace for personalized roadmaps, ATS resume reviews,
+            live voice mock interviews, and real-time job tracking.
+          </p>
+        </div>
+
+        <div className="auth-highlights">
+          <div className="auth-highlight-item">
+            <span>🧭</span>
+            <div>
+              <strong>AI Career Roadmaps</strong>
+              <p>Step-by-step plans tailored to your skills &amp; target role</p>
+            </div>
+          </div>
+
+          <div className="auth-highlight-item">
+            <span>📄</span>
+            <div>
+              <strong>ATS Resume Analyzer</strong>
+              <p>Instant score, missing keywords &amp; bullet-point rewrites</p>
+            </div>
+          </div>
+
+          <div className="auth-highlight-item">
+            <span>🎥</span>
+            <div>
+              <strong>Live Voice Mock Interviews</strong>
+              <p>Real-time AI follow-up questions, filler-word tracking &amp; scorecards</p>
+            </div>
+          </div>
+
+          <div className="auth-highlight-item">
+            <span>💼</span>
+            <div>
+              <strong>Live Regional Job Search</strong>
+              <p>Explore active openings in India &amp; worldwide with status tracking</p>
+            </div>
+          </div>
+        </div>
+
+        <p className="auth-brand-footer">Plan. Prepare. Achieve.</p>
+      </aside>
+
+      <div className="auth-form-panel">
+        <section className="auth-card">
         <h1>AI CareerPilot</h1>
         <p className="subtitle">Your journey to career success starts here.</p>
 
@@ -330,6 +378,9 @@ export default function AuthPage({ onLoginSuccess }) {
         {message && <p className="success-message">{message}</p>}
         {error && <p className="error-message">{error}</p>}
       </section>
+      
+      </div>
     </main>
+   
   )
 }

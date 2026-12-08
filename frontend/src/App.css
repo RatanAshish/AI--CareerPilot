@@ -1848,3 +1848,110 @@ body,
   border: 1px solid rgba(99, 102, 241, 0.16);
   box-shadow: 0 20px 50px rgba(79, 70, 229, 0.12);
 }
+/* Split-Screen Startup Auth Layout */
+.auth-page.auth-split {
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  align-items: stretch;
+  background: #f8fafc;
+}
+
+.auth-brand-panel {
+  padding: 48px 52px;
+  background: linear-gradient(145deg, #312e81 0%, #4338ca 45%, #4f46e5 100%);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+}
+
+.auth-logo-pill {
+  display: inline-block;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+  margin-bottom: 22px;
+}
+
+.auth-brand-panel h1 {
+  margin: 0 0 14px;
+  font-size: 36px;
+  line-height: 1.18;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.auth-brand-top > p {
+  font-size: 15px;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.86);
+  max-width: 460px;
+}
+
+.auth-highlights {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.auth-highlight-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.auth-highlight-item span {
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.auth-highlight-item strong {
+  display: block;
+  font-size: 14.5px;
+  color: #ffffff;
+  margin-bottom: 2px;
+}
+
+.auth-highlight-item p {
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.8);
+  line-height: 1.45;
+}
+
+.auth-brand-footer {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.7);
+  font-weight: 500;
+}
+
+.auth-form-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 36px 24px;
+  background: #f8fafc;
+}
+
+@media (max-width: 900px) {
+  .auth-page.auth-split {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-brand-panel {
+    padding: 32px 24px;
+  }
+
+  .auth-brand-panel h1 {
+    font-size: 28px;
+  }
+}
