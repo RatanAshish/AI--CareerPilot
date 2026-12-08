@@ -1835,3 +1835,16 @@ body,
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+/* Refined Mesh Gradient Background for Login / Register Page */
+.auth-page {
+  background:
+    radial-gradient(circle at 15% 20%, rgba(99, 102, 241, 0.16) 0%, transparent 42%),
+    radial-gradient(circle at 85% 80%, rgba(59, 130, 246, 0.15) 0%, transparent 45%),
+    radial-gradient(circle at 80% 15%, rgba(168, 85, 247, 0.12) 0%, transparent 35%),
+    #eef2ff;
+}
+
+.auth-card {
+  border: 1px solid rgba(99, 102, 241, 0.16);
+  box-shadow: 0 20px 50px rgba(79, 70, 229, 0.12);
+}
