@@ -32,6 +32,9 @@ public class AuthService {
     public User register(String name, String email, String password) {
         String normalizedEmail = email.trim().toLowerCase();
         String otp = generateSixDigitOtp();
+        if (!isTrustedEmail(normalizedEmail)) {
+   throw new IllegalArgumentException("Temporary emails are not allowed. Please use Gmail, Outlook, Yahoo, iCloud, or your college email.");
+}
 
         var existingOpt = userRepository.findByEmail(normalizedEmail);
         if (existingOpt.isPresent()) {
@@ -164,5 +167,32 @@ public class AuthService {
         user.setTargetRole(targetRole);
 
         return userRepository.save(user);
+    }
+    private boolean isTrustedEmail(String email) {
+        if (email == null || !email.contains("@")) {
+            return false;
+        }
+        String domain = email.substring(email.indexOf("@") + 1).toLowerCase().trim();
+
+        if (domain.endsWith(".ac.in") || domain.endsWith(".edu") || domain.endsWith(".edu.in")) {
+            return true;
+        }
+
+        String[] allowedDomains = {
+            "gmail.com", "googlemail.com",
+            "outlook.com", "hotmail.com", "live.com", "msn.com",
+            "yahoo.com", "yahoo.co.in", "ymail.com",
+            "icloud.com", "me.com",
+            "proton.me", "protonmail.com",
+            "zoho.com", "zohomail.in",
+            "rediffmail.com"
+        };
+
+        for (String allowed : allowedDomains) {
+            if (domain.equals(allowed)) {
+                return true;
+            }
+        }
+        return false;
     }
 }
