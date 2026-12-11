@@ -1,24 +1,75 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { Bookmark, Check, ExternalLink, Search, X } from 'lucide-react'
+
+const JOBS_CACHE_KEY = 'careerpilot_jobs_cache'
+const SAVED_CACHE_KEY = 'careerpilot_saved_jobs_cache'
+const DASHBOARD_CACHE_KEY = 'careerpilot_dashboard_cache'
+const CACHE_TTL_MS = 5 * 60 * 1000
+
+function readCache(key) {
+  try {
+    const raw = sessionStorage.getItem(key)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (!parsed || Date.now() - parsed.savedAt > CACHE_TTL_MS) return null
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+function JobsSkeleton() {
+  return (
+    <div className="skeleton-stack" style={{ marginTop: '16px' }} aria-busy="true">
+      {[1, 2, 3, 4].map((n) => (
+        <div className="summary-card skeleton-card" key={n}>
+          <div className="skeleton-line skeleton-title" />
+          <div className="skeleton-line skeleton-medium" />
+          <div className="skeleton-line skeleton-short" />
+        </div>
+      ))}
+    </div>
+  )
+}
 
 export default function JobsPage() {
+  const initialJobsCache = readCache(JOBS_CACHE_KEY)
+  const initialSavedCache = readCache(SAVED_CACHE_KEY)
+
   const [activeTab, setActiveTab] = useState('explore')
-  const [jobs, setJobs] = useState([])
-  const [savedJobs, setSavedJobs] = useState([])
-  const [search, setSearch] = useState('')
-  const [country, setCountry] = useState('in')
-  const [city, setCity] = useState('')
-  const [jobType, setJobType] = useState('All')
-  const [loading, setLoading] = useState(false)
+  const [jobs, setJobs] = useState(() => initialJobsCache?.data || [])
+  const [savedJobs, setSavedJobs] = useState(() => initialSavedCache?.data || [])
+  const [search, setSearch] = useState(() => initialJobsCache?.query?.search || '')
+  const [country, setCountry] = useState(() => initialJobsCache?.query?.country || 'in')
+  const [city, setCity] = useState(() => initialJobsCache?.query?.city || '')
+  const [jobType, setJobType] = useState(() => initialJobsCache?.query?.jobType || 'All')
+  const [loading, setLoading] = useState(() => !initialJobsCache)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [selectedJob, setSelectedJob] = useState(null)
 
-  const savedExternalIds = new Set(savedJobs.map((j) => j.externalJobId))
+  const savedExternalIds = useMemo(
+    () => new Set(savedJobs.map((j) => j.externalJobId)),
+    [savedJobs]
+  )
 
   useEffect(() => {
-    loadJobs('', 'in', '', 'All')
-    loadSavedJobs()
+    if (!initialJobsCache) {
+      loadJobs(search, country, city, jobType)
+    }
+    if (!initialSavedCache) {
+      loadSavedJobs()
+    }
   }, [])
+
+  useEffect(() => {
+    if (!selectedJob) return
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setSelectedJob(null)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [selectedJob])
 
   async function loadJobs(searchValue, countryValue, cityValue, typeValue) {
     setLoading(true)
@@ -42,6 +93,19 @@ export default function JobsPage() {
 
       const data = await response.json()
       setJobs(data)
+      sessionStorage.setItem(
+        JOBS_CACHE_KEY,
+        JSON.stringify({
+          savedAt: Date.now(),
+          query: {
+            search: searchValue,
+            country: countryValue,
+            city: cityValue,
+            jobType: typeValue,
+          },
+          data,
+        })
+      )
     } catch (err) {
       setError(err.message || 'Failed to fetch jobs')
     } finally {
@@ -59,6 +123,10 @@ export default function JobsPage() {
       if (!response.ok) return
       const data = await response.json()
       setSavedJobs(data)
+      sessionStorage.setItem(
+        SAVED_CACHE_KEY,
+        JSON.stringify({ savedAt: Date.now(), data })
+      )
     } catch {
       // Ignore silent background fetch errors
     }
@@ -90,7 +158,8 @@ export default function JobsPage() {
         throw new Error('Could not save job')
       }
 
-      setNotice(`Saved "${job.title}" at ${job.company}`)
+      setNotice(`Saved "${job.title}" at ${job.company}.`)
+      sessionStorage.removeItem(DASHBOARD_CACHE_KEY)
       await loadSavedJobs()
     } catch (err) {
       setError(err.message || 'Could not save job')
@@ -121,8 +190,7 @@ export default function JobsPage() {
   }
 
   async function handleDeleteSaved(id) {
-    const ok = window.confirm('Remove this job from your saved tracker?')
-    if (!ok) return
+    if (!window.confirm('Remove this job from your saved tracker?')) return
 
     try {
       const token = localStorage.getItem('careerpilot_token')
@@ -135,6 +203,7 @@ export default function JobsPage() {
         throw new Error('Could not remove job')
       }
 
+      sessionStorage.removeItem(DASHBOARD_CACHE_KEY)
       await loadSavedJobs()
     } catch (err) {
       setError(err.message)
@@ -150,26 +219,26 @@ export default function JobsPage() {
     <section className="dashboard-intro">
       <div className="jobs-header-row">
         <div>
-          <h2>Explore Opportunities</h2>
+          <h2>Explore opportunities</h2>
           <p>
-            Jobs matched with your Career Profile skills &amp; target role, plus application tracking.
+            Listings matched to your Career Profile skills and target role.
           </p>
         </div>
 
         <div className="jobs-tabs">
           <button
             type="button"
-            className={activeTab === 'explore' ? 'edit-profile-btn' : 'secondary-btn'}
+            className={activeTab === 'explore' ? 'primary-btn btn-sm' : 'secondary-btn btn-sm'}
             onClick={() => setActiveTab('explore')}
           >
-            Explore Jobs ({jobs.length})
+            Explore ({jobs.length})
           </button>
           <button
             type="button"
-            className={activeTab === 'saved' ? 'edit-profile-btn' : 'secondary-btn'}
+            className={activeTab === 'saved' ? 'primary-btn btn-sm' : 'secondary-btn btn-sm'}
             onClick={() => setActiveTab('saved')}
           >
-            Saved &amp; Tracker ({savedJobs.length})
+            Saved tracker ({savedJobs.length})
           </button>
         </div>
       </div>
@@ -180,12 +249,15 @@ export default function JobsPage() {
       {activeTab === 'explore' && (
         <>
           <form className="roadmap-filters" onSubmit={handleSearchSubmit}>
-            <input
-              type="text"
-              placeholder="Role or skill (e.g. Java, SDE Intern)..."
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
+            <div className="search-field">
+              <Search size={15} />
+              <input
+                type="text"
+                placeholder="Role or skill (e.g. Java, SDE)…"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </div>
 
             <select
               value={country}
@@ -195,112 +267,114 @@ export default function JobsPage() {
                 loadJobs(search, nextCountry, city, jobType)
               }}
             >
-              <option value="in">🇮🇳 India</option>
-              <option value="us">🇺🇸 United States</option>
-              <option value="gb">🇬🇧 United Kingdom</option>
-              <option value="ca">🇨🇦 Canada</option>
-              <option value="de">🇩🇪 Germany</option>
-              <option value="au">🇦🇺 Australia</option>
-              <option value="sg">🇸🇬 Singapore</option>
-              <option value="remote">🌍 Remote Worldwide</option>
+              <option value="in">India</option>
+              <option value="us">United States</option>
+              <option value="gb">United Kingdom</option>
+              <option value="ca">Canada</option>
+              <option value="de">Germany</option>
+              <option value="au">Australia</option>
+              <option value="sg">Singapore</option>
+              <option value="remote">Remote Worldwide</option>
             </select>
 
             {country !== 'remote' && (
               <input
                 type="text"
-                placeholder="City (e.g. Bengaluru, Pune)..."
+                placeholder="City (e.g. Bengaluru)…"
                 value={city}
-                style={{ width: '210px' }}
+                style={{ width: '185px' }}
                 onChange={(event) => setCity(event.target.value)}
               />
             )}
-
-            <button type="submit" className="edit-profile-btn">
-              Search
-            </button>
-          </form>
 
             <select
               value={jobType}
               onChange={(event) => {
                 const nextType = event.target.value
                 setJobType(nextType)
-                loadJobs(search, nextType)
+                loadJobs(search, country, city, nextType)
               }}
             >
-              <option value="All">All Types</option>
+              <option value="All">All types</option>
               <option value="Internship">Internship</option>
               <option value="Full-time">Full-time</option>
               <option value="Remote">Remote</option>
             </select>
 
-            <button type="submit" className="edit-profile-btn">
+            <button type="submit" className="primary-btn">
               Search
             </button>
-        
+          </form>
 
-          {loading && <p style={{ marginTop: '16px' }}>Loading job opportunities...</p>}
+          {loading && <JobsSkeleton />}
 
           {!loading && jobs.length === 0 && (
-            <p style={{ marginTop: '16px' }}>No matching jobs found. Try a different keyword.</p>
+            <p className="empty-state" style={{ marginTop: '16px' }}>
+              No matching jobs found. Try a broader keyword or another location.
+            </p>
           )}
 
-          <div className="jobs-grid">
-            {jobs.map((job) => {
-              const alreadySaved = savedExternalIds.has(job.externalJobId)
-              return (
-                <div className="job-card" key={job.externalJobId}>
-                  <div className="job-card-top">
-                    <div className="job-company-badge">
-                      {job.company?.charAt(0).toUpperCase()}
+          {!loading && jobs.length > 0 && (
+            <div className="jobs-grid">
+              {jobs.map((job) => {
+                const alreadySaved = savedExternalIds.has(job.externalJobId)
+                return (
+                  <div className="job-card" key={job.externalJobId}>
+                    <div className="job-card-top">
+                      <div className="job-company-badge">
+                        {job.company?.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="job-meta">
+                        <h3>{job.title}</h3>
+                        <p className="job-company-line">
+                          {job.company} · {job.location}
+                        </p>
+                      </div>
                     </div>
-                    <div className="job-meta">
-                      <h3>{job.title}</h3>
-                      <p className="job-company-line">
-                        {job.company} • {job.location}
-                      </p>
+
+                    <div className="job-pills">
+                      <span className="job-pill subtle">{job.jobType}</span>
+                      {job.recommended && (
+                        <span className="job-pill recommended">Recommended</span>
+                      )}
+                      {job.source && <span className="job-pill subtle">{job.source}</span>}
+                    </div>
+
+                    {job.tags && <p className="job-tags">Skills: {job.tags}</p>}
+
+                    <div className="card-actions">
+                      <button
+                        type="button"
+                        className="secondary-btn btn-sm"
+                        onClick={() => setSelectedJob(job)}
+                      >
+                        Details
+                      </button>
+
+                      <button
+                        type="button"
+                        className="secondary-btn btn-sm"
+                        disabled={alreadySaved}
+                        onClick={() => handleSaveJob(job)}
+                      >
+                        {alreadySaved ? <Check size={13} /> : <Bookmark size={13} />}
+                        <span>{alreadySaved ? 'Saved' : 'Save'}</span>
+                      </button>
                     </div>
                   </div>
-
-                  <div className="job-pills">
-                    <span className="job-pill">{job.jobType}</span>
-                    {job.recommended && (
-                      <span className="job-pill recommended">✨ Recommended</span>
-                    )}
-                    {job.source && <span className="job-pill subtle">{job.source}</span>}
-                  </div>
-
-                  {job.tags && <p className="job-tags">Skills: {job.tags}</p>}
-
-                  <div className="card-actions">
-                   <button
-                      type="button"
-                      className="edit-profile-btn"
-                      onClick={() => setSelectedJob(job)}
-                    >
-                      View Details
-                    </button>
-
-                    <button
-                      type="button"
-                      className="secondary-btn"
-                      disabled={alreadySaved}
-                      onClick={() => handleSaveJob(job)}
-                    >
-                      {alreadySaved ? '✓ Saved' : '🔖 Save Job'}
-                    </button>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
+                )
+              })}
+            </div>
+          )}
         </>
       )}
 
       {activeTab === 'saved' && (
-        <div className="jobs-grid" style={{ marginTop: '20px' }}>
+        <div className="jobs-grid" style={{ marginTop: '16px' }}>
           {savedJobs.length === 0 && (
-            <p>No saved jobs yet. Bookmark jobs from Explore Jobs to track your applications!</p>
+            <p className="empty-state" style={{ gridColumn: '1 / -1' }}>
+              No saved jobs yet. Bookmark listings from Explore to track your applications.
+            </p>
           )}
 
           {savedJobs.map((job) => (
@@ -312,14 +386,14 @@ export default function JobsPage() {
                 <div className="job-meta">
                   <h3>{job.title}</h3>
                   <p className="job-company-line">
-                    {job.company} • {job.location}
+                    {job.company} · {job.location}
                   </p>
                 </div>
               </div>
 
               <div className="tracker-status-row">
                 <label>
-                  Application Status:
+                  Status
                   <select
                     value={job.status}
                     onChange={(event) => handleStatusChange(job.id, event.target.value)}
@@ -338,14 +412,15 @@ export default function JobsPage() {
                   href={job.applyUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="secondary-btn job-link-btn"
+                  className="secondary-btn btn-sm job-link-btn"
                 >
-                  Open Portal ↗
+                  <span>Open portal</span>
+                  <ExternalLink size={12} />
                 </a>
 
                 <button
                   type="button"
-                  className="danger-btn"
+                  className="danger-btn btn-sm"
                   onClick={() => handleDeleteSaved(job.id)}
                 >
                   Remove
@@ -355,6 +430,7 @@ export default function JobsPage() {
           ))}
         </div>
       )}
+
       {selectedJob && (
         <div className="job-modal-overlay" onClick={() => setSelectedJob(null)}>
           <div className="job-modal-card" onClick={(event) => event.stopPropagation()}>
@@ -366,7 +442,7 @@ export default function JobsPage() {
                 <div className="job-meta">
                   <h3>{selectedJob.title}</h3>
                   <p className="job-company-line">
-                    {selectedJob.company} • {selectedJob.location}
+                    {selectedJob.company} · {selectedJob.location}
                   </p>
                 </div>
               </div>
@@ -374,28 +450,29 @@ export default function JobsPage() {
                 type="button"
                 className="modal-close-btn"
                 onClick={() => setSelectedJob(null)}
+                aria-label="Close modal"
               >
-                ✕
+                <X size={15} />
               </button>
             </div>
 
             <div className="job-pills">
-              <span className="job-pill">{selectedJob.jobType}</span>
+              <span className="job-pill subtle">{selectedJob.jobType}</span>
               {selectedJob.salary && (
-                <span className="job-pill salary">💰 {selectedJob.salary}</span>
+                <span className="job-pill salary">{selectedJob.salary}</span>
               )}
               {selectedJob.recommended && (
-                <span className="job-pill recommended">✨ Recommended</span>
+                <span className="job-pill recommended">Recommended</span>
               )}
             </div>
 
             <div className="job-modal-body">
-              <h4>Job Description</h4>
+              <h4>Job description</h4>
               <p>{selectedJob.description || 'Visit the official career portal for complete role details.'}</p>
 
               {selectedJob.tags && (
                 <>
-                  <h4>Required Skills</h4>
+                  <h4>Required skills</h4>
                   <p>{selectedJob.tags}</p>
                 </>
               )}
@@ -406,9 +483,10 @@ export default function JobsPage() {
                 href={selectedJob.applyUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="edit-profile-btn job-link-btn"
+                className="primary-btn job-link-btn"
               >
-                Apply on Official Portal ↗
+                <span>Apply on official portal</span>
+                <ExternalLink size={13} />
               </a>
 
               <button
@@ -417,7 +495,12 @@ export default function JobsPage() {
                 disabled={savedExternalIds.has(selectedJob.externalJobId)}
                 onClick={() => handleSaveJob(selectedJob)}
               >
-                {savedExternalIds.has(selectedJob.externalJobId) ? '✓ Saved' : '🔖 Save Job'}
+                {savedExternalIds.has(selectedJob.externalJobId) ? (
+                  <Check size={14} />
+                ) : (
+                  <Bookmark size={14} />
+                )}
+                <span>{savedExternalIds.has(selectedJob.externalJobId) ? 'Saved' : 'Save job'}</span>
               </button>
             </div>
           </div>

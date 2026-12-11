@@ -1,4 +1,18 @@
 import { useState } from 'react'
+import { ArrowLeft, Briefcase, Compass, FileText, Video } from 'lucide-react'
+
+const iconBoxStyle = {
+  width: '30px',
+  height: '30px',
+  borderRadius: '6px',
+  background: '#171717',
+  border: '1px solid #2a2a2a',
+  color: '#e5e5e5',
+  display: 'grid',
+  placeItems: 'center',
+  flexShrink: 0,
+  marginTop: '1px',
+}
 
 export default function AuthPage({ onLoginSuccess }) {
   // mode: 'login' | 'register' | 'verify' | 'forgot' | 'reset'
@@ -26,7 +40,14 @@ export default function AuthPage({ onLoginSuccess }) {
     })
 
     const text = await response.text()
-    const data = text ? JSON.parse(text) : {}
+    let data = {}
+    try {
+      data = text ? JSON.parse(text) : {}
+    } catch {
+      if (!response.ok) {
+        throw new Error('Server is starting up. Please try again in a few seconds.')
+      }
+    }
 
     if (!response.ok) {
       throw new Error(data.error || 'Request failed')
@@ -40,21 +61,28 @@ export default function AuthPage({ onLoginSuccess }) {
     setMessage('')
     setLoading(true)
 
+    const cleanEmail = email.trim()
+
     try {
       if (mode === 'login') {
-        const data = await postJson('/api/auth/login', { email, password })
+        const data = await postJson('/api/auth/login', { email: cleanEmail, password })
         if (data.token) {
           await onLoginSuccess(data.token)
         }
       } else {
-        const data = await postJson('/api/auth/register', { name, email, password })
+        const data = await postJson('/api/auth/register', {
+          name: name.trim(),
+          email: cleanEmail,
+          password,
+        })
+        setEmail(cleanEmail)
         setPassword('')
         setOtp('')
-        setMessage(data.message || 'OTP sent to your email. Please enter it below.')
+        setMessage(data.message || 'Verification code sent to your email.')
         setMode('verify')
       }
     } catch (err) {
-      setError(err.message || 'Could not connect to backend')
+      setError(err.message || 'Could not reach server. Please retry.')
     } finally {
       setLoading(false)
     }
@@ -67,12 +95,15 @@ export default function AuthPage({ onLoginSuccess }) {
     setLoading(true)
 
     try {
-      const data = await postJson('/api/auth/verify-otp', { email, otp })
+      const data = await postJson('/api/auth/verify-otp', {
+        email: email.trim(),
+        otp: otp.trim(),
+      })
       setOtp('')
-      setMessage(data.message || 'Email verified! You can now log in.')
+      setMessage(data.message || 'Email verified. You can sign in now.')
       setMode('login')
     } catch (err) {
-      setError(err.message || 'Invalid OTP')
+      setError(err.message || 'Invalid verification code')
     } finally {
       setLoading(false)
     }
@@ -84,14 +115,17 @@ export default function AuthPage({ onLoginSuccess }) {
     setMessage('')
     setLoading(true)
 
+    const cleanEmail = email.trim()
+
     try {
-      const data = await postJson('/api/auth/forgot-password', { email })
+      const data = await postJson('/api/auth/forgot-password', { email: cleanEmail })
+      setEmail(cleanEmail)
       setOtp('')
       setNewPassword('')
-      setMessage(data.message || 'Password reset OTP sent to your email.')
+      setMessage(data.message || 'Reset code sent to your email.')
       setMode('reset')
     } catch (err) {
-      setError(err.message || 'Could not send reset OTP')
+      setError(err.message || 'Could not send reset code')
     } finally {
       setLoading(false)
     }
@@ -105,14 +139,14 @@ export default function AuthPage({ onLoginSuccess }) {
 
     try {
       const data = await postJson('/api/auth/reset-password', {
-        email,
-        otp,
+        email: email.trim(),
+        otp: otp.trim(),
         newPassword,
       })
       setOtp('')
       setNewPassword('')
       setPassword('')
-      setMessage(data.message || 'Password reset successful! Please log in.')
+      setMessage(data.message || 'Password updated. Sign in with your new password.')
       setMode('login')
     } catch (err) {
       setError(err.message || 'Could not reset password')
@@ -121,48 +155,67 @@ export default function AuthPage({ onLoginSuccess }) {
     }
   }
 
+  const subtitles = {
+    login: 'Sign in to continue to your workspace.',
+    register: 'Create a free workspace to track your prep.',
+    verify: 'Confirm your email address to activate access.',
+    forgot: 'We will email a 6-digit reset code.',
+    reset: 'Enter the code from your inbox and a new password.',
+  }
+
   return (
     <main className="auth-page auth-split">
       <aside className="auth-brand-panel">
         <div className="auth-brand-top">
-          <span className="auth-logo-pill">🚀 AI CareerPilot</span>
-          <h1>Crack your dream placement with AI.</h1>
+          <span className="auth-logo-pill">
+            <Compass size={14} strokeWidth={2.2} />
+            AI CareerPilot
+          </span>
+          <h1>Structured prep for engineering placements.</h1>
           <p>
-            One workspace for personalized roadmaps, ATS resume reviews,
-            live voice mock interviews, and real-time job tracking.
+            Build role-specific roadmaps, audit your PDF resume against ATS expectations,
+            rehearse voice interviews, and keep active applications in one place.
           </p>
         </div>
 
         <div className="auth-highlights">
           <div className="auth-highlight-item">
-            <span>🧭</span>
+            <div style={iconBoxStyle}>
+              <Compass size={15} strokeWidth={1.8} />
+            </div>
             <div>
-              <strong>AI Career Roadmaps</strong>
-              <p>Step-by-step plans tailored to your skills &amp; target role</p>
+              <strong>Role-specific roadmaps</strong>
+              <p>Structured study plans tailored to your current stack and target title</p>
             </div>
           </div>
 
           <div className="auth-highlight-item">
-            <span>📄</span>
+            <div style={iconBoxStyle}>
+              <FileText size={15} strokeWidth={1.8} />
+            </div>
             <div>
-              <strong>ATS Resume Analyzer</strong>
-              <p>Instant score, missing keywords &amp; bullet-point rewrites</p>
+              <strong>Resume &amp; ATS audits</strong>
+              <p>Upload a PDF for keyword gaps, section feedback, and concrete rewrites</p>
             </div>
           </div>
 
           <div className="auth-highlight-item">
-            <span>🎥</span>
+            <div style={iconBoxStyle}>
+              <Video size={15} strokeWidth={1.8} />
+            </div>
             <div>
-              <strong>Live Voice Mock Interviews</strong>
-              <p>Real-time AI follow-up questions, filler-word tracking &amp; scorecards</p>
+              <strong>Live voice mock interviews</strong>
+              <p>Follow-up questioning with filler-word counts and written scorecards</p>
             </div>
           </div>
 
           <div className="auth-highlight-item">
-            <span>💼</span>
+            <div style={iconBoxStyle}>
+              <Briefcase size={15} strokeWidth={1.8} />
+            </div>
             <div>
-              <strong>Live Regional Job Search</strong>
-              <p>Explore active openings in India &amp; worldwide with status tracking</p>
+              <strong>Regional job tracker</strong>
+              <p>Search active listings across India and global hubs with saved status</p>
             </div>
           </div>
         </div>
@@ -172,113 +225,118 @@ export default function AuthPage({ onLoginSuccess }) {
 
       <div className="auth-form-panel">
         <section className="auth-card">
-        <h1>AI CareerPilot</h1>
-        <p className="subtitle">Your journey to career success starts here.</p>
+          <h1>AI CareerPilot</h1>
+          <p className="subtitle">{subtitles[mode]}</p>
 
-        {(mode === 'login' || mode === 'register') && (
-          <>
-            <div className="auth-tabs">
-              <button
-                type="button"
-                className={mode === 'login' ? 'active' : ''}
-                onClick={() => switchMode('login')}
-              >
-                Login
-              </button>
-              <button
-                type="button"
-                className={mode === 'register' ? 'active' : ''}
-                onClick={() => switchMode('register')}
-              >
-                Register
-              </button>
-            </div>
+          {(mode === 'login' || mode === 'register') && (
+            <>
+              <div className="auth-tabs">
+                <button
+                  type="button"
+                  className={mode === 'login' ? 'active' : ''}
+                  onClick={() => switchMode('login')}
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  className={mode === 'register' ? 'active' : ''}
+                  onClick={() => switchMode('register')}
+                >
+                  Create account
+                </button>
+              </div>
 
-            <h2>{mode === 'login' ? 'Welcome back' : 'Create your account'}</h2>
+              <form onSubmit={handleLoginOrRegister}>
+                {mode === 'register' && (
+                  <label>
+                    Full name
+                    <input
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                      placeholder="Ratan Ashish"
+                      autoComplete="name"
+                      required
+                    />
+                  </label>
+                )}
 
-            <form onSubmit={handleLoginOrRegister}>
-              {mode === 'register' && (
                 <label>
-                  Full name
+                  Email
                   <input
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    placeholder="Enter your name"
+                    type="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="you@gmail.com"
+                    autoComplete="email"
+                    required
+                  />
+                  {mode === 'register' && (
+                    <span style={{ fontSize: '11.5px', color: '#737373', fontWeight: 400 }}>
+                      Use Gmail, Outlook, Yahoo, iCloud, or your college email.
+                    </span>
+                  )}
+                </label>
+
+                <label>
+                  Password
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    placeholder="Minimum 8 characters"
+                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                    minLength={8}
+                    maxLength={72}
                     required
                   />
                 </label>
-              )}
 
-              <label>
-                Email
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="you@example.com"
-                  required
-                />
-              </label>
+                {mode === 'login' && (
+                  <div style={{ textAlign: 'right', marginTop: '-6px' }}>
+                    <button
+                      type="button"
+                      className="text-link-btn"
+                      onClick={() => switchMode('forgot')}
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                )}
 
-              <label>
-                Password
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  placeholder="Enter your password"
-                  minLength={8}
-                  maxLength={72}
-                  required
-                />
-              </label>
+                <button className="submit-button" type="submit" disabled={loading}>
+                  {loading
+                    ? 'Please wait…'
+                    : mode === 'login'
+                      ? 'Continue'
+                      : 'Send verification code'}
+                </button>
+              </form>
+            </>
+          )}
 
-              {mode === 'login' && (
-                <div style={{ textAlign: 'right', marginTop: '-8px' }}>
-                  <button
-                    type="button"
-                    className="text-link-btn"
-                    onClick={() => switchMode('forgot')}
-                  >
-                    Forgot password?
-                  </button>
-                </div>
-              )}
-
-              <button className="submit-button" type="submit" disabled={loading}>
-                {loading
-                  ? 'Please wait...'
-                  : mode === 'login'
-                    ? 'Login'
-                    : 'Create account & Send OTP'}
-              </button>
-            </form>
-          </>
-        )}
-
-        {mode === 'verify' && (
-          <>
-            <h2>Verify your email</h2>
-            <p className="subtitle" style={{ marginTop: 0, marginBottom: '18px' }}>
-              Enter the 6-digit OTP sent to <strong>{email}</strong>
-            </p>
-
+          {mode === 'verify' && (
             <form onSubmit={handleVerifyOtp}>
+              <p className="subtitle" style={{ margin: '0 0 4px' }}>
+                Code sent to <strong>{email}</strong>
+              </p>
+
               <label>
-                6-Digit OTP
+                6-digit code
                 <input
                   type="text"
                   inputMode="numeric"
+                  autoComplete="one-time-code"
                   maxLength={6}
                   value={otp}
-                  onChange={(event) => setOtp(event.target.value)}
-                  placeholder="Enter 6-digit code"
+                  onChange={(event) => setOtp(event.target.value.replace(/\D/g, ''))}
+                  placeholder="000000"
                   required
                 />
               </label>
 
               <button className="submit-button" type="submit" disabled={loading}>
-                {loading ? 'Verifying...' : 'Verify Email'}
+                {loading ? 'Verifying…' : 'Verify email'}
               </button>
 
               <button
@@ -286,33 +344,28 @@ export default function AuthPage({ onLoginSuccess }) {
                 className="secondary-btn"
                 onClick={() => switchMode('register')}
               >
-                ← Back to Register
+                <ArrowLeft size={14} />
+                <span>Back to create account</span>
               </button>
             </form>
-          </>
-        )}
+          )}
 
-        {mode === 'forgot' && (
-          <>
-            <h2>Forgot password</h2>
-            <p className="subtitle" style={{ marginTop: 0, marginBottom: '18px' }}>
-              Enter your registered email to receive a 6-digit reset OTP.
-            </p>
-
+          {mode === 'forgot' && (
             <form onSubmit={handleSendResetOtp}>
               <label>
-                Registered Email
+                Registered email
                 <input
                   type="email"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  placeholder="you@example.com"
+                  placeholder="you@gmail.com"
+                  autoComplete="email"
                   required
                 />
               </label>
 
               <button className="submit-button" type="submit" disabled={loading}>
-                {loading ? 'Sending OTP...' : 'Send Reset OTP'}
+                {loading ? 'Sending code…' : 'Send reset code'}
               </button>
 
               <button
@@ -320,40 +373,40 @@ export default function AuthPage({ onLoginSuccess }) {
                 className="secondary-btn"
                 onClick={() => switchMode('login')}
               >
-                ← Back to Login
+                <ArrowLeft size={14} />
+                <span>Back to sign in</span>
               </button>
             </form>
-          </>
-        )}
+          )}
 
-        {mode === 'reset' && (
-          <>
-            <h2>Set new password</h2>
-            <p className="subtitle" style={{ marginTop: 0, marginBottom: '18px' }}>
-              Enter the OTP sent to <strong>{email}</strong> and choose a new password.
-            </p>
-
+          {mode === 'reset' && (
             <form onSubmit={handleResetPassword}>
+              <p className="subtitle" style={{ margin: '0 0 4px' }}>
+                Code sent to <strong>{email}</strong>
+              </p>
+
               <label>
-                6-Digit OTP
+                6-digit code
                 <input
                   type="text"
                   inputMode="numeric"
+                  autoComplete="one-time-code"
                   maxLength={6}
                   value={otp}
-                  onChange={(event) => setOtp(event.target.value)}
-                  placeholder="Enter 6-digit code"
+                  onChange={(event) => setOtp(event.target.value.replace(/\D/g, ''))}
+                  placeholder="000000"
                   required
                 />
               </label>
 
               <label>
-                New Password
+                New password
                 <input
                   type="password"
                   value={newPassword}
                   onChange={(event) => setNewPassword(event.target.value)}
                   placeholder="Minimum 8 characters"
+                  autoComplete="new-password"
                   minLength={8}
                   maxLength={72}
                   required
@@ -361,7 +414,7 @@ export default function AuthPage({ onLoginSuccess }) {
               </label>
 
               <button className="submit-button" type="submit" disabled={loading}>
-                {loading ? 'Updating Password...' : 'Reset Password'}
+                {loading ? 'Updating…' : 'Update password'}
               </button>
 
               <button
@@ -369,18 +422,16 @@ export default function AuthPage({ onLoginSuccess }) {
                 className="secondary-btn"
                 onClick={() => switchMode('login')}
               >
-                ← Back to Login
+                <ArrowLeft size={14} />
+                <span>Back to sign in</span>
               </button>
             </form>
-          </>
-        )}
+          )}
 
-        {message && <p className="success-message">{message}</p>}
-        {error && <p className="error-message">{error}</p>}
-      </section>
-      
+          {message && <p className="success-message">{message}</p>}
+          {error && <p className="error-message">{error}</p>}
+        </section>
       </div>
     </main>
-   
   )
 }
