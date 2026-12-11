@@ -1,18 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, Briefcase, Compass, FileText, Video } from 'lucide-react'
-
-const iconBoxStyle = {
-  width: '30px',
-  height: '30px',
-  borderRadius: '6px',
-  background: '#171717',
-  border: '1px solid #2a2a2a',
-  color: '#e5e5e5',
-  display: 'grid',
-  placeItems: 'center',
-  flexShrink: 0,
-  marginTop: '1px',
-}
+import { ArrowLeft, Compass } from 'lucide-react'
 
 export default function AuthPage({ onLoginSuccess }) {
   // mode: 'login' | 'register' | 'verify' | 'forgot' | 'reset'
@@ -171,53 +158,13 @@ export default function AuthPage({ onLoginSuccess }) {
             <Compass size={14} strokeWidth={2.2} />
             AI CareerPilot
           </span>
-          <h1>Structured prep for engineering placements.</h1>
-          <p>
-            Build role-specific roadmaps, audit your PDF resume against ATS expectations,
-            rehearse voice interviews, and keep active applications in one place.
-          </p>
         </div>
 
-        <div className="auth-highlights">
-          <div className="auth-highlight-item">
-            <div style={iconBoxStyle}>
-              <Compass size={15} strokeWidth={1.8} />
-            </div>
-            <div>
-              <strong>Role-specific roadmaps</strong>
-              <p>Structured study plans tailored to your current stack and target title</p>
-            </div>
-          </div>
-
-          <div className="auth-highlight-item">
-            <div style={iconBoxStyle}>
-              <FileText size={15} strokeWidth={1.8} />
-            </div>
-            <div>
-              <strong>Resume &amp; ATS audits</strong>
-              <p>Upload a PDF for keyword gaps, section feedback, and concrete rewrites</p>
-            </div>
-          </div>
-
-          <div className="auth-highlight-item">
-            <div style={iconBoxStyle}>
-              <Video size={15} strokeWidth={1.8} />
-            </div>
-            <div>
-              <strong>Live voice mock interviews</strong>
-              <p>Follow-up questioning with filler-word counts and written scorecards</p>
-            </div>
-          </div>
-
-          <div className="auth-highlight-item">
-            <div style={iconBoxStyle}>
-              <Briefcase size={15} strokeWidth={1.8} />
-            </div>
-            <div>
-              <strong>Regional job tracker</strong>
-              <p>Search active listings across India and global hubs with saved status</p>
-            </div>
-          </div>
+        <div>
+          <h1>Built for placement season.</h1>
+          <p style={{ color: '#a3a3a3', fontSize: '15px', lineHeight: 1.6, maxWidth: '380px' }}>
+            Roadmaps, resume reviews, mock interviews, and job tracking in one workspace.
+          </p>
         </div>
 
         <p className="auth-brand-footer">Plan. Prepare. Achieve.</p>
